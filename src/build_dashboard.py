@@ -418,6 +418,31 @@ def build_dashboard() -> None:
          "BEAR" if np.isfinite(cot_pctile) and cot_pctile >= 0.90 else ("BULL" if np.isfinite(cot_pctile) and cot_pctile <= 0.10 else "NEUTRAL"),
          "Tracks hedge-fund crowding (lagged post-Friday 3:30 PM ET). Extreme longs risk liquidation; extreme shorts risk squeezes.", "CONTEXT"),
     ]
+    # Top 3 high-signal drivers + crisp 1-line summary (keep full table tucked in details)
+    top_factors = [
+        ("CEPEA Ethanol Parity (Brazil)", f"R${cepea_brl:.2f}/L · ~{cepea_eq_cent:.1f}¢ eq" if np.isfinite(cepea_brl) and np.isfinite(cepea_eq_cent) else "—",
+         "BULL" if np.isfinite(cepea_eq_cent) and cepea_eq_cent > sb_close + 0.5 else ("BEAR" if np.isfinite(cepea_eq_cent) and cepea_eq_cent < sb_close - 0.5 else "NEUTRAL"),
+         "Real São Paulo ethanol price vs. SB. Sets the mill sugar-vs-ethanol floor."),
+        ("USD/BRL (Brazil Export FX)", f"{usdbrl_val:.4f} (5d {usdbrl_5d*100:+.1f}%)",
+         "BEAR" if usdbrl_5d > 0.01 else ("BULL" if usdbrl_5d < -0.01 else "NEUTRAL"),
+         "Weaker Real encourages Brazilian sugar exports → bearish SB."),
+        ("CFTC Managed Money (COT)", f"{cot_pct*100:+.1f}% OI ({cot_pctile*100:.0f}th 52w)" if np.isfinite(cot_pct) and np.isfinite(cot_pctile) else "—",
+         "BEAR" if np.isfinite(cot_pctile) and cot_pctile >= 0.90 else ("BULL" if np.isfinite(cot_pctile) and cot_pctile <= 0.10 else "NEUTRAL"),
+         "Fund crowding filter (Friday-lagged). Extremes flag squeeze/liquidation risk."),
+    ]
+    top_input_rows = "".join(
+        f"<tr><td><strong>{_esc(f[0])}</strong></td><td class='mono' style='white-space:nowrap;'>{_esc(f[1])}</td>"
+        f"<td>{_lean_badge(f[2])}</td><td class='muted' style='font-size:12px;'>{_esc(f[3])}</td></tr>"
+        for f in top_factors
+    )
+    parity_note = (
+        f"SB ({sb_close:.2f}¢) is trading right near the Brazilian hydrous ethanol floor (~{cepea_eq_cent:.1f}¢ eq)."
+        if np.isfinite(cepea_eq_cent) and abs(sb_close - cepea_eq_cent) <= 1.0
+        else (f"SB ({sb_close:.2f}¢) sits {'above' if sb_close > cepea_eq_cent else 'below'} Brazil's ethanol floor (~{cepea_eq_cent:.1f}¢ eq)." if np.isfinite(cepea_eq_cent) else "Tracking Brazil/India/Thailand fundamentals.")
+    )
+    wx_note = f"India 30d rain anom {in_p30_anom:+.0f} mm · Thailand {th_p30_anom:+.0f} mm · Brazil CS {br_p30_anom:+.0f} mm." if np.isfinite(in_p30_anom) and np.isfinite(th_p30_anom) and np.isfinite(br_p30_anom) else ""
+    driver_summary_text = f"{parity_note} RBOB 5d is {rb_5d*100:+.1f}%, Brent 5d is {bz_5d*100:+.1f}%, and USD/BRL 5d is {usdbrl_5d*100:+.1f}%. {wx_note}".strip()
+
     input_rows_html = "".join(
         f"<tr><td><strong>{_esc(f[0])}</strong></td><td class='mono' style='white-space:nowrap;'>{_esc(f[1])}</td>"
         f"<td>{_lean_badge(f[2])}</td><td class='muted' style='font-size:12px;'>{_esc(f[3])}</td>"
@@ -710,17 +735,24 @@ def build_dashboard() -> None:
 
     <div class="card">
       <h2>
-        <span>What’s Driving Sugar Today? — Live Input Factors</span>
-        <span class="muted mono" style="font-size:11px;">Educational Desk Guide · Cutoff ≤ 13:00 ET</span>
+        <span>Key Drivers Today (Summary)</span>
+        <span class="muted mono" style="font-size:11px;">Top 3 · Cutoff ≤ 13:00 ET</span>
       </h2>
+      <p style="margin:0 0 10px;color:#cbd5e1;font-size:13px;">{_esc(driver_summary_text)}</p>
       <div class="table-scroll">
         <table>
-          <thead><tr><th>Input Factor</th><th>Live Reading</th><th>Lean</th><th>How It Moves Raw Sugar (SB=F)</th><th>Status</th></tr></thead>
-          <tbody>{input_rows_html}</tbody>
+          <thead><tr><th>Factor</th><th>Live Reading</th><th>Lean</th><th>Why It Matters</th></tr></thead>
+          <tbody>{top_input_rows}</tbody>
         </table>
       </div>
       <details>
-        <summary>Contract Specs, Trading Hours &amp; Global Crop Calendar</summary>
+        <summary>All Input Factors, Contract Specs &amp; Crop Calendar</summary>
+        <div class="table-scroll" style="margin-top:8px;">
+          <table>
+            <thead><tr><th>Input Factor</th><th>Live Reading</th><th>Lean</th><th>How It Moves Raw Sugar (SB=F)</th><th>Status</th></tr></thead>
+            <tbody>{input_rows_html}</tbody>
+          </table>
+        </div>
         <div class="two-col" style="margin-top:10px;font-size:12.5px;">
           <div style="background:var(--surface-2);padding:12px;border-radius:8px;border:1px solid var(--border);">
             <strong>Contract &amp; Session Basics</strong>
