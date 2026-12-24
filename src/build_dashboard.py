@@ -142,12 +142,38 @@ def build_dashboard() -> None:
     sb_brl_series = [round(_safe_float(x), 2) for x in recent90["sb_brl"]]
 
     # Chart 4: $100K Walk-Forward — STRICTLY MIX Ridge (Model_A) vs Buy & Hold SB
-    eq_dates, eq_mix, eq_bh = [], [], []
+    eq_dates, eq_mix, eq_bh, eq_spread = [], [], [], []
+    yearly_rows_html = ""
+    win_years = 0
+    total_years = 0
     if not wf.empty:
         wf = wf.sort_values("date").reset_index(drop=True)
         eq_dates = [pd.Timestamp(d).strftime("%Y-%m-%d") for d in wf["date"]]
-        eq_mix = [round(float(x), 2) for x in (INITIAL_EQUITY + wf["Model_A_pnl"].cumsum())]
-        eq_bh = [round(float(x), 2) for x in (INITIAL_EQUITY + wf["baseline_bh_pnl"].cumsum())]
+        mix_cum = INITIAL_EQUITY + wf["Model_A_pnl"].cumsum()
+        bh_cum = INITIAL_EQUITY + wf["baseline_bh_pnl"].cumsum()
+        eq_mix = [round(float(x), 2) for x in mix_cum]
+        eq_bh = [round(float(x), 2) for x in bh_cum]
+        eq_spread = [round(float(a - b), 2) for a, b in zip(mix_cum, bh_cum)]
+
+        wf["year"] = pd.to_datetime(wf["date"]).dt.year
+        yr_grp = wf.groupby("year", as_index=False)[["Model_A_pnl", "baseline_bh_pnl"]].sum().sort_values("year", ascending=False)
+        total_years = int(len(yr_grp))
+        for _, yr in yr_grp.iterrows():
+            mp = float(yr["Model_A_pnl"])
+            bp = float(yr["baseline_bh_pnl"])
+            sp = mp - bp
+            if sp > 0:
+                win_years += 1
+                wbadge = "<span class='sig-pill sig-long'>WIN</span>"
+            else:
+                wbadge = "<span class='sig-pill sig-short'>LOSE</span>"
+            yearly_rows_html += (
+                f"<tr><td class='mono'><strong>{int(yr['year'])}</strong></td>"
+                f"<td class='num'>{_fmt_money(mp)}</td>"
+                f"<td class='num'>{_fmt_money(bp)}</td>"
+                f"<td class='num'>{_fmt_money(sp)}</td>"
+                f"<td>{wbadge}</td></tr>"
+            )
 
     # Chart 5: Learned Ridge weights (Model_A 20d — clean, full-width horizontal bars)
     coefs_raw = ablation.get("learned_coefs_bps", {}).get(LIVE_CHAMPION, {}).get("20d", {})
@@ -160,6 +186,13 @@ def build_dashboard() -> None:
     mix_m = ablation.get("models", {}).get(LIVE_CHAMPION, {})
     mix_tr = mix_m.get("trading", {})
     bh_tr = ablation.get("baselines", {}).get("Buy_and_Hold", {})
+
+    excess_pnl = _safe_float(mix_tr.get("net_pnl")) - _safe_float(bh_tr.get("net_pnl"))
+    excess_ret = _safe_float(mix_tr.get("return_pct")) - _safe_float(bh_tr.get("return_pct"))
+    sharpe_delta = _safe_float(mix_tr.get("sharpe")) - _safe_float(bh_tr.get("sharpe"))
+    dd_delta = _safe_float(mix_tr.get("max_drawdown")) - _safe_float(bh_tr.get("max_drawdown"))
+    verdict_color = "var(--green)" if excess_pnl > 0 else "var(--red)"
+    verdict_text = "BEATING BUY & HOLD" if excess_pnl > 0 else "TRAILING BUY & HOLD"
 
     def _comp_row(label: str, tr: dict, extra: str = "", highlight: bool = False) -> str:
         st = " style='background:rgba(56,189,248,0.08);font-weight:600;'" if highlight else ""
@@ -521,13 +554,42 @@ def build_dashboard() -> None:
     <div class="card">
       <h2>
         <span>$100K Walk-Forward: MIX Ridge (5d+20d, 10d Hold) vs. Buy &amp; Hold SB</span>
-        <span class="muted mono" style="font-size:11px;">{_esc(ablation.get('oos_window', ''))} ({ablation.get('n_oos_days', 0)} OOS days · Strict Embargo)</span>
+        <span class="mono" style="font-size:11.5px;color:{verdict_color};font-weight:700;">{verdict_text}: {_fmt_money(excess_pnl)}</span>
       </h2>
-      <div id="chart-eq" style="width:100%;height:330px;"></div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px;">
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+          <div class="kpi-label">Excess P&amp;L vs B&amp;H</div>
+          <div class="mono" style="font-size:17px;font-weight:600;color:{verdict_color};">{_fmt_money(excess_pnl)}</div>
+          <div class="kpi-sub mono">{excess_ret:+.2f}% cumulative</div>
+        </div>
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+          <div class="kpi-label">Sharpe vs B&amp;H</div>
+          <div class="mono" style="font-size:17px;font-weight:600;">{_safe_float(mix_tr.get('sharpe')):+.2f} <span class="muted" style="font-size:13px;">vs {_safe_float(bh_tr.get('sharpe')):+.2f}</span></div>
+          <div class="kpi-sub mono">Δ {sharpe_delta:+.2f}</div>
+        </div>
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+          <div class="kpi-label">Years Beating B&amp;H</div>
+          <div class="mono" style="font-size:17px;font-weight:600;">{win_years} / {total_years}</div>
+          <div class="kpi-sub mono">{(win_years/total_years*100.0) if total_years else 0:.0f}% calendar years</div>
+        </div>
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+          <div class="kpi-label">Max DD vs B&amp;H</div>
+          <div class="mono" style="font-size:17px;font-weight:600;">{_fmt_money(_safe_float(mix_tr.get('max_drawdown')))}</div>
+          <div class="kpi-sub mono">B&amp;H {_fmt_money(_safe_float(bh_tr.get('max_drawdown')))} (Δ {_fmt_money(dd_delta)})</div>
+        </div>
+      </div>
+      <div id="chart-eq" style="width:100%;height:310px;"></div>
+      <div id="chart-spread" style="width:100%;height:185px;margin-top:6px;"></div>
       <div class="table-scroll" style="margin-top:12px;">
         <table>
           <thead><tr><th>Strategy</th><th class="num">Net P&amp;L</th><th class="num">Return</th><th class="num">Sharpe</th><th class="num">Max DD</th><th class="num">Round-Turns</th><th class="num">Gross</th><th class="num">Friction</th><th class="num">Win Rate</th></tr></thead>
           <tbody>{h2h_rows}</tbody>
+        </table>
+      </div>
+      <div class="table-scroll" style="margin-top:14px;">
+        <table>
+          <thead><tr><th>Year</th><th class="num">MIX Ridge</th><th class="num">Buy &amp; Hold SB</th><th class="num">Spread (vs B&amp;H)</th><th>Result</th></tr></thead>
+          <tbody>{yearly_rows_html}</tbody>
         </table>
       </div>
       <details>
@@ -665,7 +727,15 @@ def build_dashboard() -> None:
     Plotly.newPlot('chart-eq', [
       {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_mix)}, type: 'scatter', mode: 'lines', name: 'MIX Ridge (5d+20d, 10d Hold)', line: {{ color: '#38bdf8', width: 2.3 }} }},
       {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_bh)}, type: 'scatter', mode: 'lines', name: 'Buy & Hold SB', line: {{ color: '#8b9bb0', width: 1.6, dash: 'dash' }} }},
-    ], {{ ...baseLayout, height: 330, yaxis: {{ ...baseLayout.yaxis, title: 'Equity ($)', tickprefix: '$', tickformat: ',.0f' }} }}, cfg);
+    ], {{ ...baseLayout, height: 310, yaxis: {{ ...baseLayout.yaxis, title: 'Equity ($)', tickprefix: '$', tickformat: ',.0f' }} }}, cfg);
+
+    // 4b. Cumulative Outperformance Spread (MIX Ridge - Buy & Hold SB)
+    Plotly.newPlot('chart-spread', [
+      {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_spread)}, type: 'scatter', mode: 'lines', name: 'Spread (MIX Ridge − B&H)', fill: 'tozeroy', fillcolor: 'rgba(56,189,248,0.14)', line: {{ color: '#38bdf8', width: 1.8 }} }},
+    ], {{
+      ...baseLayout, height: 185, margin: {{ l: 54, r: 24, t: 18, b: 30 }},
+      yaxis: {{ ...baseLayout.yaxis, title: 'Spread ($)', tickprefix: '$', tickformat: ',.0f', zeroline: true, zerolinecolor: '#64748b' }}
+    }}, cfg);
 
     // 5. Full-width readable Ridge weights
     Plotly.newPlot('chart-weights', [{{
