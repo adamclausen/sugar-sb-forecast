@@ -330,6 +330,97 @@ def build_dashboard() -> None:
     else:
         ledger_rows_html = "<tr><td colspan='8' class='muted' style='text-align:center;padding:18px;'>Clean live ledger — $100,000.00 equity, 0 settled days. Waiting for next daily signal.</td></tr>"
 
+    # Live Input-Factor Signal Board ("What's Driving Sugar Today?")
+    def _lean_badge(direction: str) -> str:
+        if direction == "BULL":
+            return "<span class='sig-pill sig-long'>BULLISH SB</span>"
+        if direction == "BEAR":
+            return "<span class='sig-pill sig-short'>BEARISH SB</span>"
+        if direction == "VOL":
+            return "<span class='sig-pill' style='background:rgba(245,158,11,0.18);color:var(--amber);'>VOL / RISK</span>"
+        return "<span class='sig-pill sig-flat'>NEUTRAL</span>"
+
+    rb_5d = _safe_float(latest.get("rb_ret_5d"))
+    bz_5d = _safe_float(latest.get("bz_ret_5d"))
+    zc_5d = _safe_float(latest.get("zc_ret_5d"))
+    usdbrl_5d = _safe_float(latest.get("usdbrl_ret_5d"))
+    dxy_5d = _safe_float(latest.get("dxy_ret_5d"))
+    sb_ret_20d = _safe_float(latest.get("sb_ret_20d"))
+    sb_rvol_20d = _safe_float(latest.get("sb_rvol_20d")) * np.sqrt(252) * 100.0
+    in_p30_anom = _safe_float(latest.get("wx_india_precip_30d_anom"), np.nan)
+    th_p30_anom = _safe_float(latest.get("wx_thailand_precip_30d_anom"), np.nan)
+
+    input_factors = [
+        {
+            "factor": "Energy / Ethanol Parity (RBOB)",
+            "reading": f"RB 5d {rb_5d*100:+.1f}% · SB/RB {sb_rb_val:.4f}",
+            "lean": "BULL" if rb_5d > 0.015 else ("BEAR" if rb_5d < -0.015 else "NEUTRAL"),
+            "why": "Higher gasoline raises Brazil hydrous ethanol profitability, pulling cane away from sugar → bullish SB. Lower RBOB pushes mills to maximize sugar.",
+            "models": "A, B, C, ENS",
+        },
+        {
+            "factor": "Crude Oil Backdrop (Brent / WTI)",
+            "reading": f"BZ 5d {bz_5d*100:+.1f}% · ZC 5d {zc_5d*100:+.1f}%",
+            "lean": "BULL" if bz_5d > 0.02 else ("BEAR" if bz_5d < -0.02 else "NEUTRAL"),
+            "why": "Sets the global biofuel/energy floor. Corn (ZC) tracks US ethanol sentiment and broad ag fund flows alongside sugar.",
+            "models": "A, B, C, ENS",
+        },
+        {
+            "factor": "Brazilian Real (USD/BRL)",
+            "reading": f"{usdbrl_val:.4f} (5d {usdbrl_5d*100:+.1f}%)",
+            "lean": "BEAR" if usdbrl_5d > 0.01 else ("BULL" if usdbrl_5d < -0.01 else "NEUTRAL"),
+            "why": "Brazil exports ~80% of world raw sugar. A weaker Real (USD/BRL ↑) makes USD sugar worth more locally → mills sell harder → bearish SB.",
+            "models": "A, B, C, ENS",
+        },
+        {
+            "factor": "US Dollar Index (DXY)",
+            "reading": f"5d {dxy_5d*100:+.1f}%",
+            "lean": "BEAR" if dxy_5d > 0.008 else ("BULL" if dxy_5d < -0.008 else "NEUTRAL"),
+            "why": "Broad macro headwind/tailwind: a stronger USD typically pressures USD-denominated commodities across the board.",
+            "models": "A, B, C, ENS",
+        },
+        {
+            "factor": "SB Price Momentum & Vol",
+            "reading": f"20d {sb_ret_20d*100:+.1f}% · Ann Vol {sb_rvol_20d:.0f}%",
+            "lean": "VOL" if sb_rvol_20d > 32 else ("BULL" if sb_ret_20d > 0.03 else ("BEAR" if sb_ret_20d < -0.03 else "NEUTRAL")),
+            "why": "Captures trend/mean-reversion and realized volatility regime (never raw price levels, so models extrapolate cleanly in squeezes).",
+            "models": "A, B, C, ENS",
+        },
+        {
+            "factor": "Brazil CS Cane-Belt Rain (30d)",
+            "reading": f"{br_p30:.0f} mm (anom {br_p30_anom:+.0f} mm)" if np.isfinite(br_p30) and np.isfinite(br_p30_anom) else "—",
+            "lean": "BULL" if np.isfinite(br_p30_anom) and abs(br_p30_anom) > 60 else "NEUTRAL",
+            "why": "Too much rain halts harvest/crushing trucks (near-term bullish); severe dryness hurts next-cycle cane yields (medium-term bullish).",
+            "models": "B, ENS",
+        },
+        {
+            "factor": "India & Thailand Weather (30d)",
+            "reading": f"IN {in_p30_anom:+.0f} mm · TH {th_p30_anom:+.0f} mm" if np.isfinite(in_p30_anom) and np.isfinite(th_p30_anom) else "—",
+            "lean": "BULL" if (np.isfinite(in_p30_anom) and in_p30_anom < -60) or (np.isfinite(th_p30_anom) and th_p30_anom < -60) else "NEUTRAL",
+            "why": "India monsoon deficits raise odds of government export quotas/bans (huge upside gap risk). Thailand is the #2 seaborne exporter.",
+            "models": "B, ENS",
+        },
+        {
+            "factor": "CFTC Managed Money (Lagged)",
+            "reading": f"{cot_pct*100:+.1f}% OI ({cot_pctile*100:.0f}th 52w)" if np.isfinite(cot_pct) and np.isfinite(cot_pctile) else "—",
+            "lean": "BEAR" if np.isfinite(cot_pctile) and cot_pctile >= 0.90 else ("BULL" if np.isfinite(cot_pctile) and cot_pctile <= 0.10 else "NEUTRAL"),
+            "why": "Measures hedge-fund crowding (lagged to Saturday post-Friday 3:30 PM ET release). Extreme longs (>90th) risk liquidation; extreme shorts (<10th) risk squeezes.",
+            "models": "C, ENS",
+        },
+    ]
+
+    input_rows_html = ""
+    for item in input_factors:
+        input_rows_html += (
+            f"<tr>"
+            f"<td><strong>{_esc(item['factor'])}</strong></td>"
+            f"<td class='mono' style='white-space:nowrap;'>{_esc(item['reading'])}</td>"
+            f"<td>{_lean_badge(item['lean'])}</td>"
+            f"<td class='muted' style='font-size:12px;'>{_esc(item['why'])}</td>"
+            f"<td class='mono muted' style='font-size:11px;white-space:nowrap;'>{_esc(item['models'])}</td>"
+            f"</tr>"
+        )
+
     # Risk brief styling
     r_status = str(risk.get("status", "GREEN")).upper()
     r_cls = "risk-green" if r_status == "GREEN" else ("risk-amber" if r_status == "AMBER" else "risk-red")
@@ -579,6 +670,42 @@ def build_dashboard() -> None:
         <h2><span>Ethanol Parity Proxy (SB/RBOB) &amp; SB×USDBRL</span><span class="muted mono" style="font-size:11px;">90d History</span></h2>
         <div id="chart-parity" class="chart-box"></div>
       </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>What’s Driving Sugar Today? — Live Input Factors &amp; Mechanisms</span>
+        <span class="muted mono" style="font-size:11px;">Educational Desk Guide · Strictly ≤ 13:00 ET</span>
+      </h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Input Factor</th><th>Live Reading</th><th>Current Lean</th><th>How It Moves Raw Sugar (SB=F)</th><th>Used In</th></tr></thead>
+          <tbody>{input_rows_html}</tbody>
+        </table>
+      </div>
+      <details>
+        <summary>Sugar No. 11 Contract Specs, Trading Hours &amp; Global Crop Calendar</summary>
+        <div class="two-col" style="margin-top:10px;font-size:12.5px;">
+          <div style="background:var(--surface-2);padding:12px;border-radius:8px;border:1px solid var(--border);">
+            <strong>Contract &amp; Session Basics</strong>
+            <ul style="margin:6px 0 0 18px;color:var(--muted);">
+              <li><strong>Size:</strong> 112,000 lbs (50 long tons) · <code>$1,120</code> per <code>1.00¢/lb</code> · tick <code>0.01¢</code> (<code>$11.20</code>).</li>
+              <li><strong>Hours:</strong> Electronic <strong>3:30 AM – 1:00 PM ET</strong> (settles 1:00 PM ET). Most active volume hits 8:00 AM–12:30 PM ET (London/NY overlap).</li>
+              <li><strong>Expiry Cycle:</strong> Mar (<code>H</code>), May (<code>K</code>), Jul (<code>N</code>), Oct (<code>V</code>). Physical delivery FOB origin ports worldwide.</li>
+              <li><strong>Who Trades It:</strong> Commercials (mills, refiners, trade houses hedging physicals) + Managed Money (CTAs/macro funds) + short-term liquidity providers.</li>
+            </ul>
+          </div>
+          <div style="background:var(--surface-2);padding:12px;border-radius:8px;border:1px solid var(--border);">
+            <strong>Global Crop Calendar (The 3 Big Origins)</strong>
+            <ul style="margin:6px 0 0 18px;color:var(--muted);">
+              <li><strong>Brazil Center-South (Apr–Nov):</strong> ~80% of seaborne exports. Watch bi-weekly <strong>UNICA</strong> crush &amp; sugar-mix reports plus hydrous ethanol parity.</li>
+              <li><strong>India (Oct–Apr):</strong> Massive producer/consumer swing factor. Monsoon rain &amp; government export quotas/bans drive overnight gap risk.</li>
+              <li><strong>Thailand (Nov–Apr):</strong> #2 global exporter; rainfall deficits directly tighten Asian physical premiums.</li>
+              <li><strong>Why Daily Returns Are Noisy:</strong> Commercial hedging &amp; macro flows dominate day-to-day noise; real edges tend to play out over weeks/crop cycles rather than multiple intraday flips.</li>
+            </ul>
+          </div>
+        </div>
+      </details>
     </div>
 
     <div class="card">

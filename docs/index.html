@@ -3854,7 +3854,7 @@ return Plotly;
 <body>
   <div class="status-strip">
     <div><strong>ICE Sugar No. 11 (SB=F)</strong> &nbsp;|&nbsp; Paper Trading &amp; Forecasting Desk &nbsp;|&nbsp; 112,000 lbs ($1,120 / 1.00¢)</div>
-    <div class="mono">As of <strong>2026-12-23</strong> &nbsp;|&nbsp; Cutoff 13:00 ET: <strong>PASS ✅</strong> &nbsp;|&nbsp; Built 2026-12-24 03:10 UTC</div>
+    <div class="mono">As of <strong>2026-12-23</strong> &nbsp;|&nbsp; Cutoff 13:00 ET: <strong>PASS ✅</strong> &nbsp;|&nbsp; Built 2026-12-24 03:19 UTC</div>
   </div>
 
   <div class="wrap">
@@ -3920,6 +3920,42 @@ return Plotly;
         <h2><span>Ethanol Parity Proxy (SB/RBOB) &amp; SB×USDBRL</span><span class="muted mono" style="font-size:11px;">90d History</span></h2>
         <div id="chart-parity" class="chart-box"></div>
       </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>What’s Driving Sugar Today? — Live Input Factors &amp; Mechanisms</span>
+        <span class="muted mono" style="font-size:11px;">Educational Desk Guide · Strictly ≤ 13:00 ET</span>
+      </h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Input Factor</th><th>Live Reading</th><th>Current Lean</th><th>How It Moves Raw Sugar (SB=F)</th><th>Used In</th></tr></thead>
+          <tbody><tr><td><strong>Energy / Ethanol Parity (RBOB)</strong></td><td class='mono' style='white-space:nowrap;'>RB 5d +2.8% · SB/RB 0.0715</td><td><span class='sig-pill sig-long'>BULLISH SB</span></td><td class='muted' style='font-size:12px;'>Higher gasoline raises Brazil hydrous ethanol profitability, pulling cane away from sugar → bullish SB. Lower RBOB pushes mills to maximize sugar.</td><td class='mono muted' style='font-size:11px;white-space:nowrap;'>A, B, C, ENS</td></tr><tr><td><strong>Crude Oil Backdrop (Brent / WTI)</strong></td><td class='mono' style='white-space:nowrap;'>BZ 5d +2.4% · ZC 5d +2.3%</td><td><span class='sig-pill sig-long'>BULLISH SB</span></td><td class='muted' style='font-size:12px;'>Sets the global biofuel/energy floor. Corn (ZC) tracks US ethanol sentiment and broad ag fund flows alongside sugar.</td><td class='mono muted' style='font-size:11px;white-space:nowrap;'>A, B, C, ENS</td></tr><tr><td><strong>Brazilian Real (USD/BRL)</strong></td><td class='mono' style='white-space:nowrap;'>5.6582 (5d -2.1%)</td><td><span class='sig-pill sig-long'>BULLISH SB</span></td><td class='muted' style='font-size:12px;'>Brazil exports ~80% of world raw sugar. A weaker Real (USD/BRL ↑) makes USD sugar worth more locally → mills sell harder → bearish SB.</td><td class='mono muted' style='font-size:11px;white-space:nowrap;'>A, B, C, ENS</td></tr><tr><td><strong>US Dollar Index (DXY)</strong></td><td class='mono' style='white-space:nowrap;'>5d -0.4%</td><td><span class='sig-pill sig-flat'>NEUTRAL</span></td><td class='muted' style='font-size:12px;'>Broad macro headwind/tailwind: a stronger USD typically pressures USD-denominated commodities across the board.</td><td class='mono muted' style='font-size:11px;white-space:nowrap;'>A, B, C, ENS</td></tr><tr><td><strong>SB Price Momentum &amp; Vol</strong></td><td class='mono' style='white-space:nowrap;'>20d +0.2% · Ann Vol 25%</td><td><span class='sig-pill sig-flat'>NEUTRAL</span></td><td class='muted' style='font-size:12px;'>Captures trend/mean-reversion and realized volatility regime (never raw price levels, so models extrapolate cleanly in squeezes).</td><td class='mono muted' style='font-size:11px;white-space:nowrap;'>A, B, C, ENS</td></tr><tr><td><strong>Brazil CS Cane-Belt Rain (30d)</strong></td><td class='mono' style='white-space:nowrap;'>266 mm (anom +99 mm)</td><td><span class='sig-pill sig-long'>BULLISH SB</span></td><td class='muted' style='font-size:12px;'>Too much rain halts harvest/crushing trucks (near-term bullish); severe dryness hurts next-cycle cane yields (medium-term bullish).</td><td class='mono muted' style='font-size:11px;white-space:nowrap;'>B, ENS</td></tr><tr><td><strong>India &amp; Thailand Weather (30d)</strong></td><td class='mono' style='white-space:nowrap;'>IN -9 mm · TH -13 mm</td><td><span class='sig-pill sig-flat'>NEUTRAL</span></td><td class='muted' style='font-size:12px;'>India monsoon deficits raise odds of government export quotas/bans (huge upside gap risk). Thailand is the #2 seaborne exporter.</td><td class='mono muted' style='font-size:11px;white-space:nowrap;'>B, ENS</td></tr><tr><td><strong>CFTC Managed Money (Lagged)</strong></td><td class='mono' style='white-space:nowrap;'>+11.4% OI (65th 52w)</td><td><span class='sig-pill sig-flat'>NEUTRAL</span></td><td class='muted' style='font-size:12px;'>Measures hedge-fund crowding (lagged to Saturday post-Friday 3:30 PM ET release). Extreme longs (&gt;90th) risk liquidation; extreme shorts (&lt;10th) risk squeezes.</td><td class='mono muted' style='font-size:11px;white-space:nowrap;'>C, ENS</td></tr></tbody>
+        </table>
+      </div>
+      <details>
+        <summary>Sugar No. 11 Contract Specs, Trading Hours &amp; Global Crop Calendar</summary>
+        <div class="two-col" style="margin-top:10px;font-size:12.5px;">
+          <div style="background:var(--surface-2);padding:12px;border-radius:8px;border:1px solid var(--border);">
+            <strong>Contract &amp; Session Basics</strong>
+            <ul style="margin:6px 0 0 18px;color:var(--muted);">
+              <li><strong>Size:</strong> 112,000 lbs (50 long tons) · <code>$1,120</code> per <code>1.00¢/lb</code> · tick <code>0.01¢</code> (<code>$11.20</code>).</li>
+              <li><strong>Hours:</strong> Electronic <strong>3:30 AM – 1:00 PM ET</strong> (settles 1:00 PM ET). Most active volume hits 8:00 AM–12:30 PM ET (London/NY overlap).</li>
+              <li><strong>Expiry Cycle:</strong> Mar (<code>H</code>), May (<code>K</code>), Jul (<code>N</code>), Oct (<code>V</code>). Physical delivery FOB origin ports worldwide.</li>
+              <li><strong>Who Trades It:</strong> Commercials (mills, refiners, trade houses hedging physicals) + Managed Money (CTAs/macro funds) + short-term liquidity providers.</li>
+            </ul>
+          </div>
+          <div style="background:var(--surface-2);padding:12px;border-radius:8px;border:1px solid var(--border);">
+            <strong>Global Crop Calendar (The 3 Big Origins)</strong>
+            <ul style="margin:6px 0 0 18px;color:var(--muted);">
+              <li><strong>Brazil Center-South (Apr–Nov):</strong> ~80% of seaborne exports. Watch bi-weekly <strong>UNICA</strong> crush &amp; sugar-mix reports plus hydrous ethanol parity.</li>
+              <li><strong>India (Oct–Apr):</strong> Massive producer/consumer swing factor. Monsoon rain &amp; government export quotas/bans drive overnight gap risk.</li>
+              <li><strong>Thailand (Nov–Apr):</strong> #2 global exporter; rainfall deficits directly tighten Asian physical premiums.</li>
+              <li><strong>Why Daily Returns Are Noisy:</strong> Commercial hedging &amp; macro flows dominate day-to-day noise; real edges tend to play out over weeks/crop cycles rather than multiple intraday flips.</li>
+            </ul>
+          </div>
+        </div>
+      </details>
     </div>
 
     <div class="card">
