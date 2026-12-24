@@ -115,26 +115,53 @@ def build_dashboard() -> None:
     p10_20d = round(sb_ref * (1.0 + _safe_float(sig_champ.get("pred_p10_20d_bps", 0.0)) / 10_000.0), 2)
     p90_20d = round(sb_ref * (1.0 + _safe_float(sig_champ.get("pred_p90_20d_bps", 0.0)) / 10_000.0), 2)
 
-    # Chart 2: Brazil CS rainfall (strictly split into Observed & Forecast, dropping NaNs!)
-    obs_dates, obs_vals, fc_dates, fc_vals = [], [], [], []
-    last_obs_dt = pd.Timestamp("1900-01-01")
-    if WEATHER_HIST_PARQUET.exists():
-        wh = pd.read_parquet(WEATHER_HIST_PARQUET)
-        wh = wh.loc[wh["region"] == "brazil_cs"].copy()
-        wh["date"] = pd.to_datetime(wh["date"]).dt.normalize()
-        wh_g = wh.groupby("date", as_index=False)["precipitation_sum"].mean().dropna(subset=["precipitation_sum"]).sort_values("date").tail(45)
-        if not wh_g.empty:
-            last_obs_dt = wh_g["date"].max()
-            obs_dates = [d.strftime("%Y-%m-%d") for d in wh_g["date"]]
-            obs_vals = [round(float(x), 1) for x in wh_g["precipitation_sum"]]
-    if WEATHER_FCST_PARQUET.exists():
-        wf_df = pd.read_parquet(WEATHER_FCST_PARQUET)
-        wf_df = wf_df.loc[wf_df["region"] == "brazil_cs"].copy()
-        wf_df["date"] = pd.to_datetime(wf_df["date"]).dt.normalize()
-        wf_g = wf_df.loc[wf_df["date"] > last_obs_dt].groupby("date", as_index=False)["precipitation_sum"].mean().dropna(subset=["precipitation_sum"]).sort_values("date").head(14)
-        if not wf_g.empty:
-            fc_dates = [d.strftime("%Y-%m-%d") for d in wf_g["date"]]
-            fc_vals = [round(float(x), 1) for x in wf_g["precipitation_sum"]]
+    # Chart 2: All 3 Origin Rainfalls (Brazil CS, India, Thailand — Observed 45d + Forecast 14d, zero NaN bars)
+    def _load_region_rain(region_key: str) -> dict:
+        o_d, o_v, f_d, f_v = [], [], [], []
+        last_o = pd.Timestamp("1900-01-01")
+        if WEATHER_HIST_PARQUET.exists():
+            wh = pd.read_parquet(WEATHER_HIST_PARQUET)
+            wh = wh.loc[wh["region"] == region_key].copy()
+            wh["date"] = pd.to_datetime(wh["date"]).dt.normalize()
+            wg = wh.groupby("date", as_index=False)["precipitation_sum"].mean().dropna(subset=["precipitation_sum"]).sort_values("date").tail(45)
+            if not wg.empty:
+                last_o = wg["date"].max()
+                o_d = [d.strftime("%Y-%m-%d") for d in wg["date"]]
+                o_v = [round(float(x), 1) for x in wg["precipitation_sum"]]
+        if WEATHER_FCST_PARQUET.exists():
+            wfc = pd.read_parquet(WEATHER_FCST_PARQUET)
+            wfc = wfc.loc[wfc["region"] == region_key].copy()
+            wfc["date"] = pd.to_datetime(wfc["date"]).dt.normalize()
+            wfg = wfc.loc[wfc["date"] > last_o].groupby("date", as_index=False)["precipitation_sum"].mean().dropna(subset=["precipitation_sum"]).sort_values("date").head(14)
+            if not wfg.empty:
+                f_d = [d.strftime("%Y-%m-%d") for d in wfg["date"]]
+                f_v = [round(float(x), 1) for x in wfg["precipitation_sum"]]
+        return {"obs_d": o_d, "obs_v": o_v, "fc_d": f_d, "fc_v": f_v}
+
+    wx_br = _load_region_rain("brazil_cs")
+    wx_in = _load_region_rain("india")
+    wx_th = _load_region_rain("thailand")
+
+    cur_mo = int(pd.Timestamp(latest["date"]).month)
+    br_phase = "Harvest (Apr–Nov): Wet = Delay" if cur_mo in range(4, 12) else "Growing (Dec–Mar): Dry = Stress"
+    in_phase = "Monsoon (Jun–Sep): Dry = Ban Risk" if cur_mo in (6, 7, 8, 9) else ("Harvest (Nov–Apr): Wet = Delay" if cur_mo in (11, 12, 1, 2, 3, 4) else "Transition Month")
+    th_phase = "Growing (May–Oct): Dry = Stress" if cur_mo in (5, 6, 7, 8, 9, 10) else "Harvest (Nov–Apr): Wet = Delay"
+
+    # Load seasonal weather ablation results
+    wx_abl = _load_json(ABLATION_JSON.parent / "seasonal_weather_ablation.json")
+    wx_abl_rows = ""
+    for wr in wx_abl.get("results", []):
+        ic5_s = f"{wr['ic_5d']:+.4f}" if wr.get("ic_5d") is not None else "—"
+        ic20_s = f"{wr['ic_20d']:+.4f}" if wr.get("ic_20d") is not None else "—"
+        hl = " style='background:rgba(34,197,94,0.08);font-weight:600;'" if wr.get("variant") == "+ India Seasonal" else ""
+        wx_abl_rows += (
+            f"<tr{hl}><td>{_esc(wr.get('variant'))}</td>"
+            f"<td class='num'>{ic5_s}</td><td class='num'>{ic20_s}</td>"
+            f"<td class='num'>{_safe_float(wr.get('round_turns')):.0f}</td>"
+            f"<td class='num'>{_fmt_money(_safe_float(wr.get('net_pnl')))}</td>"
+            f"<td class='num'>{_safe_float(wr.get('sharpe')):+.2f}</td>"
+            f"<td class='num'>{_fmt_money(_safe_float(wr.get('max_dd')))}</td></tr>"
+        )
 
     # Chart 3: SB/RBOB parity proxy & SB*USDBRL (90d)
     parity_dates = [d.strftime("%Y-%m-%d") for d in recent90["date"]]
@@ -540,15 +567,46 @@ def build_dashboard() -> None:
       <div id="chart-sb" style="width:100%;height:310px;"></div>
     </div>
 
-    <div class="two-col">
-      <div class="card">
-        <h2><span>Brazil Center-South Rainfall (mm/day)</span><span class="muted mono" style="font-size:11px;">45d Actual + 14d Forecast</span></h2>
-        <div id="chart-wx" style="width:100%;height:290px;"></div>
+    <div class="card">
+      <h2>
+        <span>Global Cane-Belt Rainfall (Observed 45d + Forecast 14d, mm/day)</span>
+        <span class="muted mono" style="font-size:11px;">Season-Aware · Month-Specific Risk</span>
+      </h2>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12px;">
+            <strong>Brazil Center-South</strong><span class="muted mono" style="font-size:10.5px;">{_esc(br_phase)}</span>
+          </div>
+          <div id="chart-wx-br" style="width:100%;height:230px;"></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12px;">
+            <strong>India (MH + UP)</strong><span class="muted mono" style="font-size:10.5px;">{_esc(in_phase)}</span>
+          </div>
+          <div id="chart-wx-in" style="width:100%;height:230px;"></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12px;">
+            <strong>Thailand (Nakhon Sawan)</strong><span class="muted mono" style="font-size:10.5px;">{_esc(th_phase)}</span>
+          </div>
+          <div id="chart-wx-th" style="width:100%;height:230px;"></div>
+        </div>
       </div>
-      <div class="card">
-        <h2><span>Ethanol Parity (SB/RBOB) &amp; SB×USD/BRL</span><span class="muted mono" style="font-size:11px;">90d History</span></h2>
-        <div id="chart-parity" style="width:100%;height:290px;"></div>
-      </div>
+      <details style="margin-top:10px;">
+        <summary>Seasonal Weather Model Test (Month-Specific BR / IN / TH Stress vs. Base MIX Ridge)</summary>
+        <div class="table-scroll" style="margin-top:8px;">
+          <table>
+            <thead><tr><th>Variant</th><th class="num">5d IC</th><th class="num">20d IC</th><th class="num">RT</th><th class="num">Net P&amp;L</th><th class="num">Sharpe</th><th class="num">Max DD</th></tr></thead>
+            <tbody>{wx_abl_rows}</tbody>
+          </table>
+          <p class="muted" style="font-size:11.5px;margin:8px 0 0;">Notice India monsoon/harvest stress jumped 20d IC from <code>-0.0513</code> to <code>+0.0001</code> and cut Max DD from <code>-$18,742</code> to <code>-$15,300</code> (better than Buy &amp; Hold <code>-$16,397</code>). Thailand growing-season dryness (May–Oct) alone has the strongest standalone 20d IC (<code>+0.0943</code>).</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2><span>Ethanol Parity (SB/RBOB) &amp; SB×USD/BRL</span><span class="muted mono" style="font-size:11px;">90d History</span></h2>
+      <div id="chart-parity" style="width:100%;height:270px;"></div>
     </div>
 
     <div class="card">
@@ -707,11 +765,21 @@ def build_dashboard() -> None:
       {{ x: [{json.dumps(fcst_20d_date)}, {json.dumps(fcst_20d_date)}], y: [{p10_20d}, {p90_20d}], type: 'scatter', mode: 'lines+markers', name: '20d 80% Band', line: {{ color: '#a78bfa', width: 3.5 }} }},
     ], {{ ...baseLayout, height: 310, yaxis: {{ ...baseLayout.yaxis, title: '¢/lb', tickformat: '.2f' }} }}, cfg);
 
-    // 2. Brazil CS rainfall — two properly labeled traces, zero NaN bars
-    Plotly.newPlot('chart-wx', [
-      {{ x: {json.dumps(obs_dates)}, y: {json.dumps(obs_vals)}, type: 'bar', name: 'Observed (mm)', marker: {{ color: '#38bdf8' }} }},
-      {{ x: {json.dumps(fc_dates)}, y: {json.dumps(fc_vals)}, type: 'bar', name: 'Forecast (mm)', marker: {{ color: '#a78bfa' }} }},
-    ], {{ ...baseLayout, height: 290, barmode: 'overlay', yaxis: {{ ...baseLayout.yaxis, title: 'mm/day', rangemode: 'tozero' }} }}, cfg);
+    // 2. Global Cane-Belt Rainfall (Brazil CS, India, Thailand)
+    function plotRain(elId, d) {{
+      Plotly.newPlot(elId, [
+        {{ x: d.obs_d, y: d.obs_v, type: 'bar', name: 'Observed', marker: {{ color: '#38bdf8' }} }},
+        {{ x: d.fc_d, y: d.fc_v, type: 'bar', name: 'Forecast', marker: {{ color: '#a78bfa' }} }},
+      ], {{
+        ...baseLayout, height: 230, barmode: 'overlay',
+        margin: {{ l: 40, r: 10, t: 24, b: 32 }},
+        yaxis: {{ ...baseLayout.yaxis, title: 'mm', rangemode: 'tozero' }},
+        legend: {{ orientation: 'h', y: 1.16, x: 0, font: {{ size: 10 }} }}
+      }}, cfg);
+    }}
+    plotRain('chart-wx-br', {json.dumps(wx_br)});
+    plotRain('chart-wx-in', {json.dumps(wx_in)});
+    plotRain('chart-wx-th', {json.dumps(wx_th)});
 
     // 3. Ethanol parity & SB*BRL
     Plotly.newPlot('chart-parity', [

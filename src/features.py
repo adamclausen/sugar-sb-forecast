@@ -267,6 +267,27 @@ def build_features() -> pd.DataFrame:
         for c in WEATHER_FEATURES:
             df[c] = np.nan
 
+    # --- Season-aware Crop Stress features (month-specific, signed so + = bullish supply risk) ---
+    mo = df["date"].dt.month
+    br_a = df.get("wx_brazil_cs_precip_30d_anom", pd.Series(np.nan, index=df.index))
+    in_a = df.get("wx_india_precip_30d_anom", pd.Series(np.nan, index=df.index))
+    th_a = df.get("wx_thailand_precip_30d_anom", pd.Series(np.nan, index=df.index))
+
+    # Brazil CS: Harvest Apr-Nov (wet = bullish delay); Growing Dec-Mar (dry = bullish stress)
+    df["wx_br_harvest_wet"] = np.where(mo.isin([4, 5, 6, 7, 8, 9, 10, 11]), np.maximum(0.0, br_a.fillna(0.0)), 0.0)
+    df["wx_br_grow_dry"] = np.where(mo.isin([12, 1, 2, 3]), np.maximum(0.0, -br_a.fillna(0.0)), 0.0)
+    df["wx_br_stress"] = df["wx_br_harvest_wet"] + df["wx_br_grow_dry"]
+
+    # India: Monsoon Jun-Sep (dry = bullish crop loss/ban risk); Harvest Nov-Apr (wet = bullish delay)
+    df["wx_in_monsoon_dry"] = np.where(mo.isin([6, 7, 8, 9]), np.maximum(0.0, -in_a.fillna(0.0)), 0.0)
+    df["wx_in_harvest_wet"] = np.where(mo.isin([11, 12, 1, 2, 3, 4]), np.maximum(0.0, in_a.fillna(0.0)), 0.0)
+    df["wx_in_stress"] = df["wx_in_monsoon_dry"] + df["wx_in_harvest_wet"]
+
+    # Thailand: Growing May-Oct (dry = bullish stress); Harvest Nov-Apr (wet = bullish delay)
+    df["wx_th_grow_dry"] = np.where(mo.isin([5, 6, 7, 8, 9, 10]), np.maximum(0.0, -th_a.fillna(0.0)), 0.0)
+    df["wx_th_harvest_wet"] = np.where(mo.isin([11, 12, 1, 2, 3, 4]), np.maximum(0.0, th_a.fillna(0.0)), 0.0)
+    df["wx_th_stress"] = df["wx_th_grow_dry"] + df["wx_th_harvest_wet"]
+
     # --- CFTC COT (strictly lagged to Saturday after Friday 3:30 PM ET release) ---
     cot_raw = pd.read_parquet(COT_PARQUET) if COT_PARQUET.exists() else pd.DataFrame()
     cot_feat = _build_cot_features(cot_raw)

@@ -3760,7 +3760,7 @@ return Plotly;
 <body>
   <div class="status-strip">
     <div><strong>ICE Sugar No. 11 (SB=F)</strong> &nbsp;|&nbsp; MIX Ridge (5d+20d, 10d Hold) vs. Buy &amp; Hold &nbsp;|&nbsp; 112,000 lbs ($1,120 / 1¢)</div>
-    <div class="mono">As of <strong>2026-12-23</strong> &nbsp;|&nbsp; Cutoff 13:00 ET: <strong>PASS ✅</strong> &nbsp;|&nbsp; Built 2026-12-24 03:41 UTC</div>
+    <div class="mono">As of <strong>2026-12-23</strong> &nbsp;|&nbsp; Cutoff 13:00 ET: <strong>PASS ✅</strong> &nbsp;|&nbsp; Built 2026-12-24 03:58 UTC</div>
   </div>
 
   <div class="wrap">
@@ -3817,15 +3817,46 @@ return Plotly;
       <div id="chart-sb" style="width:100%;height:310px;"></div>
     </div>
 
-    <div class="two-col">
-      <div class="card">
-        <h2><span>Brazil Center-South Rainfall (mm/day)</span><span class="muted mono" style="font-size:11px;">45d Actual + 14d Forecast</span></h2>
-        <div id="chart-wx" style="width:100%;height:290px;"></div>
+    <div class="card">
+      <h2>
+        <span>Global Cane-Belt Rainfall (Observed 45d + Forecast 14d, mm/day)</span>
+        <span class="muted mono" style="font-size:11px;">Season-Aware · Month-Specific Risk</span>
+      </h2>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12px;">
+            <strong>Brazil Center-South</strong><span class="muted mono" style="font-size:10.5px;">Growing (Dec–Mar): Dry = Stress</span>
+          </div>
+          <div id="chart-wx-br" style="width:100%;height:230px;"></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12px;">
+            <strong>India (MH + UP)</strong><span class="muted mono" style="font-size:10.5px;">Harvest (Nov–Apr): Wet = Delay</span>
+          </div>
+          <div id="chart-wx-in" style="width:100%;height:230px;"></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12px;">
+            <strong>Thailand (Nakhon Sawan)</strong><span class="muted mono" style="font-size:10.5px;">Harvest (Nov–Apr): Wet = Delay</span>
+          </div>
+          <div id="chart-wx-th" style="width:100%;height:230px;"></div>
+        </div>
       </div>
-      <div class="card">
-        <h2><span>Ethanol Parity (SB/RBOB) &amp; SB×USD/BRL</span><span class="muted mono" style="font-size:11px;">90d History</span></h2>
-        <div id="chart-parity" style="width:100%;height:290px;"></div>
-      </div>
+      <details style="margin-top:10px;">
+        <summary>Seasonal Weather Model Test (Month-Specific BR / IN / TH Stress vs. Base MIX Ridge)</summary>
+        <div class="table-scroll" style="margin-top:8px;">
+          <table>
+            <thead><tr><th>Variant</th><th class="num">5d IC</th><th class="num">20d IC</th><th class="num">RT</th><th class="num">Net P&amp;L</th><th class="num">Sharpe</th><th class="num">Max DD</th></tr></thead>
+            <tbody><tr><td>Base (Price+Energy+FX)</td><td class='num'>-0.0558</td><td class='num'>-0.0513</td><td class='num'>61</td><td class='num'>+$8,403.40</td><td class='num'>+0.23</td><td class='num'>-$18,741.80</td></tr><tr><td>+ Brazil Seasonal</td><td class='num'>-0.0591</td><td class='num'>-0.0402</td><td class='num'>62</td><td class='num'>+$1,552.70</td><td class='num'>+0.04</td><td class='num'>-$20,284.60</td></tr><tr style='background:rgba(34,197,94,0.08);font-weight:600;'><td>+ India Seasonal</td><td class='num'>-0.0161</td><td class='num'>+0.0001</td><td class='num'>59</td><td class='num'>+$7,817.40</td><td class='num'>+0.21</td><td class='num'>-$15,299.80</td></tr><tr><td>+ Thailand Seasonal</td><td class='num'>-0.0438</td><td class='num'>-0.0689</td><td class='num'>61</td><td class='num'>-$3,166.20</td><td class='num'>-0.09</td><td class='num'>-$21,441.00</td></tr><tr><td>+ All 3 (BR+IN+TH)</td><td class='num'>-0.0147</td><td class='num'>-0.0096</td><td class='num'>64</td><td class='num'>+$3,968.00</td><td class='num'>+0.11</td><td class='num'>-$19,440.60</td></tr><tr><td>+ All 6 Split Phases</td><td class='num'>-0.0408</td><td class='num'>+0.0181</td><td class='num'>60</td><td class='num'>-$1,919.20</td><td class='num'>-0.05</td><td class='num'>-$16,450.80</td></tr><tr><td>Buy &amp; Hold SB</td><td class='num'>—</td><td class='num'>—</td><td class='num'>0</td><td class='num'>+$5,704.50</td><td class='num'>+0.13</td><td class='num'>-$16,396.80</td></tr></tbody>
+          </table>
+          <p class="muted" style="font-size:11.5px;margin:8px 0 0;">Notice India monsoon/harvest stress jumped 20d IC from <code>-0.0513</code> to <code>+0.0001</code> and cut Max DD from <code>-$18,742</code> to <code>-$15,300</code> (better than Buy &amp; Hold <code>-$16,397</code>). Thailand growing-season dryness (May–Oct) alone has the strongest standalone 20d IC (<code>+0.0943</code>).</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2><span>Ethanol Parity (SB/RBOB) &amp; SB×USD/BRL</span><span class="muted mono" style="font-size:11px;">90d History</span></h2>
+      <div id="chart-parity" style="width:100%;height:270px;"></div>
     </div>
 
     <div class="card">
@@ -3984,11 +4015,21 @@ return Plotly;
       { x: ["2027-01-20", "2027-01-20"], y: [16.04, 19.65], type: 'scatter', mode: 'lines+markers', name: '20d 80% Band', line: { color: '#a78bfa', width: 3.5 } },
     ], { ...baseLayout, height: 310, yaxis: { ...baseLayout.yaxis, title: '¢/lb', tickformat: '.2f' } }, cfg);
 
-    // 2. Brazil CS rainfall — two properly labeled traces, zero NaN bars
-    Plotly.newPlot('chart-wx', [
-      { x: ["2026-11-08", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22"], y: [11.3, 2.8, 1.0, 1.6, 8.9, 4.1, 1.0, 4.0, 7.6, 1.8, 6.4, 2.3, 1.3, 3.2, 2.8, 11.1, 5.2, 21.8, 2.6, 8.3, 15.5, 4.2, 9.7, 5.7, 8.5, 4.6, 3.6, 18.6, 26.7, 32.0, 0.5, 11.5, 11.9, 1.9, 7.2, 0.6, 2.2, 8.6, 14.4, 10.0, 6.9, 6.9, 2.5, 0.8, 0.3], type: 'bar', name: 'Observed (mm)', marker: { color: '#38bdf8' } },
-      { x: ["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05"], y: [0.0, 0.7, 0.0, 0.2, 4.0, 1.7, 0.4, 0.0, 0.0, 0.7, 2.2, 3.2, 2.9, 16.3], type: 'bar', name: 'Forecast (mm)', marker: { color: '#a78bfa' } },
-    ], { ...baseLayout, height: 290, barmode: 'overlay', yaxis: { ...baseLayout.yaxis, title: 'mm/day', rangemode: 'tozero' } }, cfg);
+    // 2. Global Cane-Belt Rainfall (Brazil CS, India, Thailand)
+    function plotRain(elId, d) {
+      Plotly.newPlot(elId, [
+        { x: d.obs_d, y: d.obs_v, type: 'bar', name: 'Observed', marker: { color: '#38bdf8' } },
+        { x: d.fc_d, y: d.fc_v, type: 'bar', name: 'Forecast', marker: { color: '#a78bfa' } },
+      ], {
+        ...baseLayout, height: 230, barmode: 'overlay',
+        margin: { l: 40, r: 10, t: 24, b: 32 },
+        yaxis: { ...baseLayout.yaxis, title: 'mm', rangemode: 'tozero' },
+        legend: { orientation: 'h', y: 1.16, x: 0, font: { size: 10 } }
+      }, cfg);
+    }
+    plotRain('chart-wx-br', {"obs_d": ["2026-11-08", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22"], "obs_v": [11.3, 2.8, 1.0, 1.6, 8.9, 4.1, 1.0, 4.0, 7.6, 1.8, 6.4, 2.3, 1.3, 3.2, 2.8, 11.1, 5.2, 21.8, 2.6, 8.3, 15.5, 4.2, 9.7, 5.7, 8.5, 4.6, 3.6, 18.6, 26.7, 32.0, 0.5, 11.5, 11.9, 1.9, 7.2, 0.6, 2.2, 8.6, 14.4, 10.0, 6.9, 6.9, 2.5, 0.8, 0.3], "fc_d": ["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05"], "fc_v": [0.0, 0.7, 0.0, 0.2, 4.0, 1.7, 0.4, 0.0, 0.0, 0.7, 2.2, 3.2, 2.9, 16.3]});
+    plotRain('chart-wx-in', {"obs_d": ["2026-11-08", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22"], "obs_v": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.1, 0.1, 0.7, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "fc_d": ["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05"], "fc_v": [0.0, 0.0, 0.0, 0.0, 0.0, 0.2, 2.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]});
+    plotRain('chart-wx-th', {"obs_d": ["2026-11-08", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22"], "obs_v": [2.8, 0.2, 1.0, 2.7, 0.0, 0.7, 0.5, 0.0, 0.9, 11.9, 1.9, 0.6, 0.0, 0.0, 0.0, 0.1, 0.0, 0.0, 0.0, 0.2, 0.2, 0.0, 1.1, 0.9, 0.2, 0.7, 0.0, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 2.6, 0.6, 0.5, 0.3, 0.4, 4.2, 1.1, 1.8, 0.1, 0.1, 0.0, 0.0], "fc_d": ["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05"], "fc_v": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]});
 
     // 3. Ethanol parity & SB*BRL
     Plotly.newPlot('chart-parity', [

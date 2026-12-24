@@ -1,0 +1,88 @@
+{
+  "results": [
+    {
+      "net_pnl": 8403.4,
+      "gross_pnl": 10684.8,
+      "friction": 2281.4,
+      "round_turns": 61.0,
+      "sharpe": 0.23,
+      "max_dd": -18741.8,
+      "variant": "Base (Price+Energy+FX)",
+      "n_features": 7,
+      "ic_5d": -0.0558,
+      "ic_20d": -0.0513
+    },
+    {
+      "net_pnl": 1552.7,
+      "gross_pnl": 3852.8,
+      "friction": 2300.1,
+      "round_turns": 61.5,
+      "sharpe": 0.042,
+      "max_dd": -20284.6,
+      "variant": "+ Brazil Seasonal",
+      "n_features": 8,
+      "ic_5d": -0.0591,
+      "ic_20d": -0.0402
+    },
+    {
+      "net_pnl": 7817.4,
+      "gross_pnl": 10024.0,
+      "friction": 2206.6,
+      "round_turns": 59.0,
+      "sharpe": 0.214,
+      "max_dd": -15299.8,
+      "variant": "+ India Seasonal",
+      "n_features": 8,
+      "ic_5d": -0.0161,
+      "ic_20d": 0.0001
+    },
+    {
+      "net_pnl": -3166.2,
+      "gross_pnl": -884.8,
+      "friction": 2281.4,
+      "round_turns": 61.0,
+      "sharpe": -0.087,
+      "max_dd": -21441.0,
+      "variant": "+ Thailand Seasonal",
+      "n_features": 8,
+      "ic_5d": -0.0438,
+      "ic_20d": -0.0689
+    },
+    {
+      "net_pnl": 3968.0,
+      "gross_pnl": 6361.6,
+      "friction": 2393.6,
+      "round_turns": 64.0,
+      "sharpe": 0.11,
+      "max_dd": -19440.6,
+      "variant": "+ All 3 (BR+IN+TH)",
+      "n_features": 10,
+      "ic_5d": -0.0147,
+      "ic_20d": -0.0096
+    },
+    {
+      "net_pnl": -1919.2,
+      "gross_pnl": 324.8,
+      "friction": 2244.0,
+      "round_turns": 60.0,
+      "sharpe": -0.054,
+      "max_dd": -16450.8,
+      "variant": "+ All 6 Split Phases",
+      "n_features": 13,
+      "ic_5d": -0.0408,
+      "ic_20d": 0.0181
+    },
+    {
+      "net_pnl": 5704.5,
+      "gross_pnl": 5723.2,
+      "friction": 18.7,
+      "round_turns": 0.5,
+      "sharpe": 0.133,
+      "max_dd": -16396.8,
+      "variant": "Buy & Hold SB",
+      "n_features": 0,
+      "ic_5d": null,
+      "ic_20d": null
+    }
+  ]
+}
