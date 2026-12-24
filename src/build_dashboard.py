@@ -171,8 +171,8 @@ def build_dashboard() -> None:
     sb_rb_series = [round(_safe_float(x), 4) for x in recent90["sb_rb_ratio"]]
     sb_brl_series = [round(_safe_float(x), 2) for x in recent90["sb_brl"]]
 
-    # Chart 4: $100K Walk-Forward — STRICTLY MIX Ridge (Model_A) vs Buy & Hold SB
-    eq_dates, eq_mix, eq_bh, eq_spread = [], [], [], []
+    # Chart 4: $100K Walk-Forward — ALL 4 Models + Buy & Hold SB
+    eq_dates, eq_mix, eq_b, eq_c, eq_ens, eq_bh, eq_spread = [], [], [], [], [], [], []
     yearly_rows_html = ""
     win_years = 0
     total_years = 0
@@ -180,8 +180,14 @@ def build_dashboard() -> None:
         wf = wf.sort_values("date").reset_index(drop=True)
         eq_dates = [pd.Timestamp(d).strftime("%Y-%m-%d") for d in wf["date"]]
         mix_cum = INITIAL_EQUITY + wf["Model_A_pnl"].cumsum()
+        b_cum = INITIAL_EQUITY + wf["Model_B_pnl"].cumsum() if "Model_B_pnl" in wf.columns else mix_cum
+        c_cum = INITIAL_EQUITY + wf["Model_C_pnl"].cumsum() if "Model_C_pnl" in wf.columns else mix_cum
+        ens_cum = INITIAL_EQUITY + wf["ENS_ABC_pnl"].cumsum() if "ENS_ABC_pnl" in wf.columns else mix_cum
         bh_cum = INITIAL_EQUITY + wf["baseline_bh_pnl"].cumsum()
         eq_mix = [round(float(x), 2) for x in mix_cum]
+        eq_b = [round(float(x), 2) for x in b_cum]
+        eq_c = [round(float(x), 2) for x in c_cum]
+        eq_ens = [round(float(x), 2) for x in ens_cum]
         eq_bh = [round(float(x), 2) for x in bh_cum]
         eq_spread = [round(float(a - b), 2) for a, b in zip(mix_cum, bh_cum)]
 
@@ -241,7 +247,10 @@ def build_dashboard() -> None:
         )
 
     h2h_rows = (
-        _comp_row("MIX Ridge (5d+20d, +IN/TH Seasonal, 20d Hold)", mix_tr, "<span class='badge badge-blue'>LIVE</span>", highlight=True)
+        _comp_row("Model_A (+IN/TH Seasonal, 20d Hold)", ablation.get("models", {}).get("Model_A", {}).get("trading", {}), "<span class='badge badge-blue'>LIVE</span>", highlight=True)
+        + _comp_row("Model_B (+Brazil CS Seasonal)", ablation.get("models", {}).get("Model_B", {}).get("trading", {}), "<span class='badge badge-muted'>SHADOW</span>", highlight=False)
+        + _comp_row("Model_C (+Lagged CFTC COT)", ablation.get("models", {}).get("Model_C", {}).get("trading", {}), "<span class='badge badge-muted'>SHADOW</span>", highlight=False)
+        + _comp_row("ENS_ABC (All 12 Features)", ablation.get("models", {}).get("ENS_ABC", {}).get("trading", {}), "<span class='badge badge-muted'>SHADOW</span>", highlight=False)
         + _comp_row("Buy & Hold SB", bh_tr, "<span class='badge badge-muted'>BENCHMARK</span>", highlight=False)
     )
 
@@ -416,36 +425,47 @@ def build_dashboard() -> None:
         for f in factors
     )
 
-    # Ledger rows (strictly MIX Ridge live champion)
+    # Ledger rows (ALL 4 models for side-by-side comparison!)
     ledger_rows_html = ""
     if not ledger.empty:
-        lsub = ledger.loc[ledger["model"] == LIVE_CHAMPION].sort_values("target_date", ascending=False).head(40)
+        lsub = ledger.sort_values(["target_date", "model"], ascending=[False, True]).head(60)
         for _, r in lsub.iterrows():
             pos_lbl = str(r.get("signal_label", "FLAT"))
             pcls = "sig-long" if pos_lbl == "LONG" else ("sig-short" if pos_lbl == "SHORT" else "sig-flat")
+            m_lbl = str(r.get("model", ""))
+            mbadge = "<span class='badge badge-blue'>LIVE</span>" if m_lbl == LIVE_CHAMPION else "<span class='badge badge-muted'>SHADOW</span>"
             ledger_rows_html += (
                 f"<tr><td>{_esc(r.get('target_date'))}</td>"
+                f"<td><strong>{_esc(m_lbl)}</strong>{mbadge}</td>"
                 f"<td><span class='sig-pill {pcls}'>{_esc(pos_lbl)}</span></td>"
                 f"<td class='num'>{_safe_float(r.get('entry_close')):.2f} → {_safe_float(r.get('exit_close')):.2f}</td>"
                 f"<td class='num'>{_safe_float(r.get('pred_p50_bps')):+.0f} bps</td>"
                 f"<td class='num'>{_safe_float(r.get('realized_ret_bps')):+.0f} bps</td>"
                 f"<td class='num'>{_fmt_money(_safe_float(r.get('net_pnl')))}</td>"
                 f"<td>{'✅' if str(r.get('before_cutoff')).lower() in ('true', '1') else '⚠️'}</td></tr>"
-                f"<tr class='rationale-row'><td colspan='7'><em>Why:</em> {_esc(r.get('rationale', ''))}</td></tr>"
+                f"<tr class='rationale-row'><td colspan='8'><em>Why:</em> {_esc(r.get('rationale', ''))}</td></tr>"
             )
-    elif sig_champ:
-        pcls = "sig-long" if sig_lbl == "LONG" else ("sig-short" if sig_lbl == "SHORT" else "sig-flat")
-        ledger_rows_html = (
-            f"<tr><td>{_esc(sig_champ.get('target_date'))} <span class='muted'>(Pending)</span></td>"
-            f"<td><span class='sig-pill {pcls}'>{_esc(sig_lbl)}</span></td>"
-            f"<td class='num'>{sb_ref:.2f} → —</td>"
-            f"<td class='num'>{sig_5d_bps:+.0f} / {sig_20d_bps:+.0f} bps</td>"
-            f"<td class='num'>—</td><td class='num'>—</td>"
-            f"<td>{'✅' if cutoff_ok else '⚠️'}</td></tr>"
-            f"<tr class='rationale-row'><td colspan='7'><em>Why:</em> {_esc(sig_champ.get('rationale', ''))}</td></tr>"
-        )
+    elif not sigs.empty:
+        latest_sd = sigs["signal_date"].max()
+        ssub = sigs.loc[sigs["signal_date"] == latest_sd].sort_values("model")
+        for _, sr in ssub.iterrows():
+            pl = str(sr.get("signal_label", "FLAT"))
+            pc = "sig-long" if pl == "LONG" else ("sig-short" if pl == "SHORT" else "sig-flat")
+            ml = str(sr.get("model", ""))
+            mbadge = "<span class='badge badge-blue'>LIVE</span>" if ml == LIVE_CHAMPION else "<span class='badge badge-muted'>SHADOW</span>"
+            ok = str(sr.get("before_cutoff", True)).lower() in ("true", "1")
+            ledger_rows_html += (
+                f"<tr><td>{_esc(sr.get('target_date'))} <span class='muted'>(Pending)</span></td>"
+                f"<td><strong>{_esc(ml)}</strong>{mbadge}</td>"
+                f"<td><span class='sig-pill {pc}'>{_esc(pl)}</span></td>"
+                f"<td class='num'>{_safe_float(sr.get('sb_ref_close')):.2f} → —</td>"
+                f"<td class='num'>{_safe_float(sr.get('pred_p50_bps')):+.0f} / {_safe_float(sr.get('pred_p50_20d_bps')):+.0f} bps</td>"
+                f"<td class='num'>—</td><td class='num'>—</td>"
+                f"<td>{'✅' if ok else '⚠️'}</td></tr>"
+                f"<tr class='rationale-row'><td colspan='8'><em>Why:</em> {_esc(sr.get('rationale', ''))}</td></tr>"
+            )
     else:
-        ledger_rows_html = "<tr><td colspan='7' class='muted' style='text-align:center;padding:18px;'>Clean live ledger — $100,000.00 equity, 0 settled days.</td></tr>"
+        ledger_rows_html = "<tr><td colspan='8' class='muted' style='text-align:center;padding:18px;'>Clean live ledger — $100,000.00 equity, 0 settled days.</td></tr>"
 
     r_status = str(risk.get("status", "GREEN")).upper()
     r_cls = "risk-green" if r_status == "GREEN" else ("risk-amber" if r_status == "AMBER" else "risk-red")
@@ -723,10 +743,10 @@ def build_dashboard() -> None:
     </div>
 
     <div class="card">
-      <h2><span>Live Paper-Trading Ledger (MIX Ridge Only)</span><span class="muted mono" style="font-size:11px;">$37.40 round-turn friction · Max 1 contract</span></h2>
+      <h2><span>Live Paper-Trading Ledger (All 4 Models Compared)</span><span class="muted mono" style="font-size:11px;">$37.40 round-turn friction · Max 1 contract</span></h2>
       <div class="table-scroll">
         <table>
-          <thead><tr><th>Target Date</th><th>Signal</th><th class="num">Entry → Exit</th><th class="num">Pred (5d / 20d)</th><th class="num">Realized</th><th class="num">Net P&amp;L</th><th>Cutoff</th></tr></thead>
+          <thead><tr><th>Target Date</th><th>Model</th><th>Signal</th><th class="num">Entry → Exit</th><th class="num">Pred (5d / 20d)</th><th class="num">Realized</th><th class="num">Net P&amp;L</th><th>Cutoff</th></tr></thead>
           <tbody>{ledger_rows_html}</tbody>
         </table>
       </div>
@@ -810,11 +830,14 @@ def build_dashboard() -> None:
       yaxis2: {{ overlaying: 'y', side: 'right', title: 'BRL', showgrid: false, tickfont: {{ color: '#f59e0b' }} }}
     }}, cfg);
 
-    // 4. Clean Head-to-Head Equity Curve: MIX Ridge vs Buy & Hold SB ONLY
+    // 4. Equity Curves: All 4 Models + Buy & Hold SB
     Plotly.newPlot('chart-eq', [
-      {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_mix)}, type: 'scatter', mode: 'lines', name: 'MIX Ridge (+IN/TH Seasonal, 20d Hold)', line: {{ color: '#38bdf8', width: 2.3 }} }},
+      {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_mix)}, type: 'scatter', mode: 'lines', name: 'Model_A (Live, +IN/TH)', line: {{ color: '#38bdf8', width: 2.3 }} }},
+      {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_b)}, type: 'scatter', mode: 'lines', name: 'Model_B (+Brazil Wx)', line: {{ color: '#22c55e', width: 1.5 }} }},
+      {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_c)}, type: 'scatter', mode: 'lines', name: 'Model_C (+CFTC COT)', line: {{ color: '#f59e0b', width: 1.6 }} }},
+      {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_ens)}, type: 'scatter', mode: 'lines', name: 'ENS_ABC (All 12)', line: {{ color: '#a78bfa', width: 1.8 }} }},
       {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_bh)}, type: 'scatter', mode: 'lines', name: 'Buy & Hold SB', line: {{ color: '#8b9bb0', width: 1.6, dash: 'dash' }} }},
-    ], {{ ...baseLayout, height: 310, yaxis: {{ ...baseLayout.yaxis, title: 'Equity ($)', tickprefix: '$', tickformat: ',.0f' }} }}, cfg);
+    ], {{ ...baseLayout, height: 320, yaxis: {{ ...baseLayout.yaxis, title: 'Equity ($)', tickprefix: '$', tickformat: ',.0f' }} }}, cfg);
 
     // 4b. Cumulative Outperformance Spread (MIX Ridge - Buy & Hold SB)
     Plotly.newPlot('chart-spread', [

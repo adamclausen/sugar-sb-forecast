@@ -100,7 +100,13 @@ def generate_daily_signals(deadzone: float = 0.25, reset_log: bool = False) -> p
     before_cutoff, logged_et = _compute_before_cutoff(target_date)
 
     new_rows = []
-    for mname in [LIVE_CHAMPION, LIVE_CHALLENGER]:
+    role_map = {
+        "Model_A": "Live Champion",
+        "Model_B": "Shadow (+BR Wx)",
+        "Model_C": "Shadow (+COT)",
+        "ENS_ABC": "Shadow (Full)",
+    }
+    for mname in ["Model_A", "Model_B", "Model_C", "ENS_ABC"]:
         b5 = joblib.load(MODELS_DIR / f"{mname}_5d.joblib")
         b20 = joblib.load(MODELS_DIR / f"{mname}_20d.joblib")
         p5 = float(b5["pipeline"].predict(latest[b5["features"]])[0])
@@ -125,7 +131,7 @@ def generate_daily_signals(deadzone: float = 0.25, reset_log: bool = False) -> p
             "signal_date": signal_date.strftime("%Y-%m-%d"),
             "target_date": target_date.strftime("%Y-%m-%d"),
             "model": mname,
-            "role": "Champion" if mname == LIVE_CHAMPION else "Challenger",
+            "role": role_map.get(mname, "Shadow"),
             "sb_ref_close": round(sb_close, 4),
             "position": int(pos),
             "signal_label": "LONG" if pos == 1 else ("SHORT" if pos == -1 else "FLAT"),
