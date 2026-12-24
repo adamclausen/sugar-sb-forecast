@@ -1,33 +1,33 @@
 {
-  "updated_at_utc": "2026-12-24T03:59:58.035697+00:00",
+  "updated_at_utc": "2026-12-24T21:59:05.072629+00:00",
   "champion": {
     "model": "Model_A",
     "role": "Live Champion",
-    "settled_days": 0,
+    "settled_days": 1,
     "active_trades": 0,
     "net_pnl": 0.0,
     "return_pct": 0.0,
     "win_rate_pct": 0.0,
     "sharpe": 0.0,
     "max_drawdown": 0.0,
-    "avg_mae_bps": null,
+    "avg_mae_bps": 98.62,
     "equity": 100000.0
   },
   "challenger": {
     "model": "ENS_ABC",
     "role": "Shadow Challenger",
-    "settled_days": 0,
-    "active_trades": 0,
-    "net_pnl": 0.0,
-    "return_pct": 0.0,
+    "settled_days": 1,
+    "active_trades": 1,
+    "net_pnl": -250.2,
+    "return_pct": -0.25,
     "win_rate_pct": 0.0,
     "sharpe": 0.0,
-    "max_drawdown": 0.0,
-    "avg_mae_bps": null,
-    "equity": 100000.0
+    "max_drawdown": -250.2,
+    "avg_mae_bps": 102.46,
+    "equity": 99749.8
   },
   "verdict": "HOLD_COLLECTING",
-  "verdict_detail": "Collecting unseen live days (0/20 settled). Champion remains Model_A.",
+  "verdict_detail": "Collecting unseen live days (1/20 settled). Champion remains Model_A.",
   "walkforward_reference": {
     "Model_A": {
       "n_features": 9,

@@ -2,17 +2,17 @@
   "status": "AMBER",
   "headline": "Moderate cross-asset or weather risk active. Monitor ethanol parity and Brazil CS moisture updates.",
   "drivers": [
-    "Brazil CS 30d rainfall anomaly +99 mm \u2014 excessive rain (harvest delay risk)."
+    "Brazil CS 30d rainfall anomaly +88 mm \u2014 excessive rain (harvest delay risk)."
   ],
   "source": "rule_based_fallback",
   "model_used": null,
   "top_headlines": [
+    "Sugar Prices Steady in Europe, 24 Dec 2026: EUR 0.56/kg FCA - CMB News",
     "Sugar Prices Steady in Europe, India Curbs Speculation, 23 Dec 2026: EUR 0.56/kg FCA - CMB News",
     "Sugar Cane Prices Ease on ICE, 21 Dec 2026 - CMB News",
     "ISMA urges GST parity for flex fuel vehicles amid E20 milestone - AgroSpectrum India",
-    "Sugar Prices Edge Higher in Brazil, 18 Dec 2026: EUR 0.522/kg FOB - CMB News",
-    "Sugar Prices Firm in Brazil, 17 Dec 2026: EUR 0.512/kg FOB - CMB News"
+    "Sugar Prices Edge Higher in Brazil, 18 Dec 2026: EUR 0.522/kg FOB - CMB News"
   ],
-  "as_of_date": "2026-12-23",
-  "generated_at_utc": "2026-12-24T03:59:58.347805+00:00"
+  "as_of_date": "2026-12-24",
+  "generated_at_utc": "2026-12-24T21:59:07.090892+00:00"
 }
