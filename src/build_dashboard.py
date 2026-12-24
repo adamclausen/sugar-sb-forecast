@@ -7,6 +7,7 @@ import html
 import json
 import numpy as np
 import pandas as pd
+import plotly.offline as py_offline
 
 from config import (
     ABLATION_JSON,
@@ -346,6 +347,7 @@ def build_dashboard() -> None:
     sig_cls = "sig-long" if sig_lbl == "LONG" else ("sig-short" if sig_lbl == "SHORT" else "sig-flat")
     cutoff_ok = str(sig_champ.get("before_cutoff", True)).lower() in ("true", "1")
     updated_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    plotly_js = py_offline.get_plotlyjs()
 
     page_html = f"""<!doctype html>
 <html lang="en">
@@ -356,7 +358,7 @@ def build_dashboard() -> None:
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script>{plotly_js}</script>
   <style>
     :root {{
       --bg: #0b0f14;
@@ -427,25 +429,30 @@ def build_dashboard() -> None:
     .risk-banner ul {{ margin: 6px 0 0 18px; padding: 0; color: var(--muted); font-size: 12.5px; }}
     .kpi-grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 12px;
       margin-bottom: 18px;
     }}
+    @media (max-width: 1180px) {{ .kpi-grid {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }} }}
+    @media (max-width: 680px) {{ .kpi-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
     .kpi {{
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 14px 16px;
+      padding: 13px 14px;
       cursor: pointer;
       transition: border-color .15s, background .15s;
       text-align: left;
       width: 100%;
       color: inherit;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }}
     .kpi:hover {{ border-color: var(--blue); background: var(--surface-2); }}
-    .kpi-label {{ font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }}
-    .kpi-val {{ font-size: 22px; font-weight: 600; margin-top: 4px; }}
-    .kpi-sub {{ font-size: 11.5px; color: var(--muted); margin-top: 4px; }}
+    .kpi-label {{ font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+    .kpi-val {{ font-size: 20px; font-weight: 600; margin-top: 6px; }}
+    .kpi-sub {{ font-size: 11px; color: var(--muted); margin-top: 5px; }}
     .card {{
       background: var(--surface);
       border: 1px solid var(--border);
@@ -534,8 +541,8 @@ def build_dashboard() -> None:
         <div class="kpi-sub mono">{champ_days} settled days · {_fmt_money(champ_pnl)}</div>
       </button>
       <button class="kpi" onclick="openModal('signal_p50')">
-        <div class="kpi-label">Next-Day Signal (Model A)</div>
-        <div class="kpi-val"><span class="sig-pill {sig_cls}" style="font-size:15px;">{_esc(sig_lbl)}</span></div>
+        <div class="kpi-label">Next-Day Signal</div>
+        <div class="kpi-val"><span class="sig-pill {sig_cls}" style="font-size:14px;">{_esc(sig_lbl)}</span></div>
         <div class="kpi-sub mono">P50 {_safe_float(sig_champ.get('pred_p50_bps')):+.1f} bps · Tail {_safe_float(sig_champ.get('tail_prob'))*100:.0f}%</div>
       </button>
       <button class="kpi" onclick="openModal('ethanol_parity')">
