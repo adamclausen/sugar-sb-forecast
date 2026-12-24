@@ -66,6 +66,7 @@ def build_dashboard() -> None:
     summary = _load_json(BACKTEST_SUMMARY_JSON)
     risk = _load_json(RISK_BRIEF_JSON)
     shadow = _load_json(SHADOW_RACE_JSON)
+    horizon_cmp = _load_json(REPORTS_DIR / "horizon_comparison.json") if False else _load_json(ABLATION_JSON.parent / "horizon_comparison.json")
 
     sigs = pd.read_csv(SIGNALS_LOG_CSV) if SIGNALS_LOG_CSV.exists() else pd.DataFrame()
     ledger = pd.read_csv(PAPER_LEDGER_CSV) if PAPER_LEDGER_CSV.exists() else pd.DataFrame()
@@ -85,14 +86,46 @@ def build_dashboard() -> None:
         if not c2.empty:
             sig_chall = c2.iloc[-1].to_dict()
 
-    # Chart 1: SB 90d close + next-day P10/P50/P90 fan
+    # Chart 1: SB 90d close + forward 5d & 20d P10/P50/P90 fan
     sb_dates = [d.strftime("%Y-%m-%d") for d in recent90["date"]]
     sb_closes = [round(float(x), 2) for x in recent90["sb_close"]]
-    fcst_date = str(sig_champ.get("target_date", ""))
+    last_dt = pd.Timestamp(recent90["date"].iloc[-1])
+    fcst_5d_date = (last_dt + pd.tseries.offsets.BDay(5)).strftime("%Y-%m-%d")
+    fcst_20d_date = (last_dt + pd.tseries.offsets.BDay(20)).strftime("%Y-%m-%d")
     sb_ref = _safe_float(sig_champ.get("sb_ref_close", sb_closes[-1]))
-    p10_px = round(sb_ref * (1.0 + _safe_float(sig_champ.get("pred_p10_bps", 0.0)) / 10_000.0), 2)
-    p50_px = round(sb_ref * (1.0 + _safe_float(sig_champ.get("pred_p50_bps", 0.0)) / 10_000.0), 2)
-    p90_px = round(sb_ref * (1.0 + _safe_float(sig_champ.get("pred_p90_bps", 0.0)) / 10_000.0), 2)
+    p10_5d_px = round(sb_ref * (1.0 + _safe_float(sig_champ.get("pred_p10_bps", 0.0)) / 10_000.0), 2)
+    p50_5d_px = round(sb_ref * (1.0 + _safe_float(sig_champ.get("pred_p50_bps", 0.0)) / 10_000.0), 2)
+    p90_5d_px = round(sb_ref * (1.0 + _safe_float(sig_champ.get("pred_p90_bps", 0.0)) / 10_000.0), 2)
+    p10_20d_px = round(sb_ref * (1.0 + _safe_float(sig_champ.get("pred_p10_20d_bps", 0.0)) / 10_000.0), 2)
+    p50_20d_px = round(sb_ref * (1.0 + _safe_float(sig_champ.get("pred_p50_20d_bps", 0.0)) / 10_000.0), 2)
+    p90_20d_px = round(sb_ref * (1.0 + _safe_float(sig_champ.get("pred_p90_20d_bps", 0.0)) / 10_000.0), 2)
+
+    # Learned Ridge weights (ENS_ABC 20d horizon) for educational visibility
+    ens_coefs = ablation.get("learned_coefs_bps", {}).get("ENS_ABC", {}).get("20d", {})
+    sorted_coefs = sorted(ens_coefs.items(), key=lambda kv: kv[1])
+    coef_labels = [k for k, _ in sorted_coefs]
+    coef_vals = [float(v) for _, v in sorted_coefs]
+    coef_colors = ["#22c55e" if v >= 0 else "#ef4444" for v in coef_vals]
+
+    # Multi-horizon comparison table HTML
+    horizon_rows_html = ""
+    for hr in horizon_cmp.get("results", []):
+        ic_s = f"{hr['ic']:+.4f}" if hr.get("ic") is not None else "—"
+        d_s = f"{hr['horizon_dir_acc_pct']:.1f}%" if hr.get("horizon_dir_acc_pct") is not None else "—"
+        is_best = hr.get("strategy") == "MIX_Ridge_5d+20d_10dHold"
+        rstyle = " style='background:rgba(56,189,248,0.08);font-weight:600;'" if is_best else ""
+        horizon_rows_html += (
+            f"<tr{rstyle}>"
+            f"<td>{_esc(hr.get('strategy'))}</td>"
+            f"<td class='num'>{ic_s}</td>"
+            f"<td class='num'>{d_s}</td>"
+            f"<td class='num'>{_fmt_money(_safe_float(hr.get('gross_pnl')))}</td>"
+            f"<td class='num'>-${_safe_float(hr.get('friction')):,.0f}</td>"
+            f"<td class='num'>{_safe_float(hr.get('round_turns')):.0f}</td>"
+            f"<td class='num'>{_fmt_money(_safe_float(hr.get('net_pnl')))}</td>"
+            f"<td class='num'>{_safe_float(hr.get('sharpe')):+.2f}</td>"
+            f"</tr>"
+        )
 
     # Chart 2: Brazil CS rainfall (last 45d archive + next 14d forecast)
     br_wx_dates, br_wx_vals, br_wx_type = [], [], []
@@ -217,13 +250,13 @@ def build_dashboard() -> None:
         },
     }
 
-    # Ablation rows HTML
+    # Ablation rows HTML (Multi-Horizon 5d + 20d Ridge)
     ablation_rows_html = ""
     for mname, label in [
-        ("Model_A", "Model A (Baseline: Price+Energy+FX)"),
-        ("Model_B", "Model B (+ Cane-Belt Weather)"),
+        ("Model_A", "Model A (Lean: Price+Energy+FX)"),
+        ("Model_B", "Model B (+ BR/IN Weather)"),
         ("Model_C", "Model C (+ Lagged CFTC COT)"),
-        ("ENS_ABC", "Challenger (ENS_ABC Ensemble)"),
+        ("ENS_ABC", "Challenger (ENS_ABC Full Lean)"),
     ]:
         m = ablation.get("models", {}).get(mname, {})
         tr = m.get("trading", {})
@@ -233,19 +266,19 @@ def build_dashboard() -> None:
             f"<tr>"
             f"<td>{_esc(label)}</td>"
             f"<td class='num'>{m.get('n_features', 0)}</td>"
-            f"<td class='num'>{m.get('mae_bps', 0):.1f}</td>"
-            f"<td class='num'>{m.get('avg_pinball_bps', 0):.2f}</td>"
-            f"<td class='num'>{m.get('dir_acc_pct', 0):.1f}%</td>"
-            f"<td class='num'>{m.get('coverage_80_pct', 0):.1f}%</td>"
+            f"<td class='num'>{_safe_float(m.get('ic_5d')):+.4f}</td>"
+            f"<td class='num'>{_safe_float(m.get('ic_20d')):+.4f}</td>"
+            f"<td class='num'>{_safe_float(tr.get('round_turns', 0)):.0f}</td>"
+            f"<td class='num'>{_fmt_money(_safe_float(tr.get('gross_pnl', 0)))}</td>"
+            f"<td class='num'>-${_safe_float(tr.get('friction_usd', 0)):,.0f}</td>"
             f"<td class='num'>{_fmt_money(_safe_float(tr.get('net_pnl', 0)))}</td>"
-            f"<td class='num'>{_safe_float(tr.get('sharpe', 0)):.2f}</td>"
-            f"<td class='num'>{_fmt_money(_safe_float(tr.get('max_drawdown', 0)))}</td>"
+            f"<td class='num'>{_safe_float(tr.get('sharpe', 0)):+.2f}</td>"
             f"</tr>"
         )
     for bkey, blabel in [
         ("Always_Flat", "Naive: Always Flat (Cash)"),
         ("Buy_and_Hold", "Naive: Buy & Hold SB"),
-        ("Trend_20d", "Naive: 20d Trend Follow"),
+        ("Trend_20d", "Naive: 20d Trend (10d Hold)"),
     ]:
         b = ablation.get("baselines", {}).get(bkey, {})
         if not b:
@@ -253,10 +286,12 @@ def build_dashboard() -> None:
         ablation_rows_html += (
             f"<tr class='muted-row'>"
             f"<td>{_esc(blabel)}</td>"
-            f"<td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td><td class='num'>—</td>"
+            f"<td class='num'>—</td><td class='num'>—</td><td class='num'>—</td>"
+            f"<td class='num'>{_safe_float(b.get('round_turns', 0)):.0f}</td>"
+            f"<td class='num'>{_fmt_money(_safe_float(b.get('gross_pnl', 0)))}</td>"
+            f"<td class='num'>-${_safe_float(b.get('friction_usd', 0)):,.0f}</td>"
             f"<td class='num'>{_fmt_money(_safe_float(b.get('net_pnl', 0)))}</td>"
-            f"<td class='num'>{_safe_float(b.get('sharpe', 0)):.2f}</td>"
-            f"<td class='num'>{_fmt_money(_safe_float(b.get('max_drawdown', 0)))}</td>"
+            f"<td class='num'>{_safe_float(b.get('sharpe', 0)):+.2f}</td>"
             f"</tr>"
         )
 
@@ -632,9 +667,9 @@ def build_dashboard() -> None:
         <div class="kpi-sub mono">{champ_days} settled days · {_fmt_money(champ_pnl)}</div>
       </button>
       <button class="kpi" onclick="openModal('signal_p50')">
-        <div class="kpi-label">Next-Day Signal</div>
+        <div class="kpi-label">5d+20d Signal (10d Hold)</div>
         <div class="kpi-val"><span class="sig-pill {sig_cls}" style="font-size:14px;">{_esc(sig_lbl)}</span></div>
-        <div class="kpi-sub mono">P50 {_safe_float(sig_champ.get('pred_p50_bps')):+.1f} bps · Tail {_safe_float(sig_champ.get('tail_prob'))*100:.0f}%</div>
+        <div class="kpi-sub mono">z={_safe_float(sig_champ.get('blend_z')):+.2f} · 5d {_safe_float(sig_champ.get('pred_p50_bps')):+.0f} · 20d {_safe_float(sig_champ.get('pred_p50_20d_bps')):+.0f} bps</div>
       </button>
       <button class="kpi" onclick="openModal('ethanol_parity')">
         <div class="kpi-label">SB / RBOB Parity Proxy</div>
@@ -655,8 +690,8 @@ def build_dashboard() -> None:
 
     <div class="card">
       <h2>
-        <span>SB=F Recent Close &amp; Forward P10 / P50 / P90 Forecast</span>
-        <span class="muted mono" style="font-size:11.5px;">Target: {_esc(fcst_date or 'Next Session')} · Model_A</span>
+        <span>SB=F Recent Close &amp; Forward 5d / 20d Forecast Fan</span>
+        <span class="muted mono" style="font-size:11.5px;">5d → {_esc(fcst_5d_date)} · 20d → {_esc(fcst_20d_date)} · Model_A Ridge</span>
       </h2>
       <div id="chart-sb" class="chart-box"></div>
     </div>
@@ -733,13 +768,28 @@ def build_dashboard() -> None:
     </div>
 
     <div class="card">
-      <h2><span>$100K Walk-Forward Backtest &amp; A/B/C/D Ablation</span><span class="muted mono" style="font-size:11px;">{_esc(ablation.get('oos_window', ''))} ({ablation.get('n_oos_days', 0)} OOS days)</span></h2>
+      <h2><span>$100K Walk-Forward Backtest &amp; A/B/C/D Ablation (5d + 20d Ridge, 10d Hold)</span><span class="muted mono" style="font-size:11px;">{_esc(ablation.get('oos_window', ''))} ({ablation.get('n_oos_days', 0)} OOS days)</span></h2>
       <div id="chart-eq" class="chart-box"></div>
       <div class="table-scroll" style="margin-top:12px;">
         <table>
-          <thead><tr><th>Model / Baseline</th><th class="num">Feats</th><th class="num">MAE (bps)</th><th class="num">Pinball</th><th class="num">Dir Acc</th><th class="num">80% Cov</th><th class="num">Net P&amp;L</th><th class="num">Sharpe</th><th class="num">Max DD</th></tr></thead>
+          <thead><tr><th>Model / Baseline</th><th class="num">Feats</th><th class="num">5d IC</th><th class="num">20d IC</th><th class="num">Round-Turns</th><th class="num">Gross P&amp;L</th><th class="num">Friction</th><th class="num">Net P&amp;L</th><th class="num">Sharpe</th></tr></thead>
           <tbody>{ablation_rows_html}</tbody>
         </table>
+      </div>
+      <div class="two-col" style="margin-top:16px;">
+        <div>
+          <h3 style="margin:0 0 8px;font-size:13px;">Learned Feature Weights (ENS_ABC, 20d Horizon, bps per +1σ)</h3>
+          <div id="chart-weights" style="width:100%;min-height:290px;"></div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 8px;font-size:13px;">Why 1d Was Retired — Multi-Horizon Comparison</h3>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Strategy</th><th class="num">IC</th><th class="num">Dir%</th><th class="num">Gross</th><th class="num">Fric</th><th class="num">RT</th><th class="num">Net P&amp;L</th><th class="num">Sharpe</th></tr></thead>
+              <tbody>{horizon_rows_html}</tbody>
+            </table>
+          </div>
+        </div>
       </div>
       <details>
         <summary>Monthly Backtest P&amp;L Breakdown (last 24 months)</summary>
@@ -795,20 +845,32 @@ def build_dashboard() -> None:
     }};
     const cfg = {{ responsive: true, displayModeBar: false }};
 
-    // 1. SB close + forward P10/P50/P90
+    // 1. SB close + forward 5d & 20d P10/P50/P90 fan
     const sbDates = {json.dumps(sb_dates)};
     const sbCloses = {json.dumps(sb_closes)};
-    const fcstDate = {json.dumps(fcst_date)};
     const sbTraces = [{{
       x: sbDates, y: sbCloses, type: 'scatter', mode: 'lines',
       name: 'SB=F Close (¢/lb)', line: {{ color: '#38bdf8', width: 2 }}
     }}];
-    if (fcstDate && sbDates.length > 0) {{
+    if (sbDates.length > 0) {{
       const lastD = sbDates[sbDates.length - 1], lastP = sbCloses[sbCloses.length - 1];
-      sbTraces.push({{ x: [lastD, fcstDate], y: [lastP, {p50_px}], type: 'scatter', mode: 'lines+markers', name: 'P50 Forecast', line: {{ color: '#22c55e', width: 2, dash: 'dash' }} }});
-      sbTraces.push({{ x: [fcstDate, fcstDate], y: [{p10_px}, {p90_px}], type: 'scatter', mode: 'lines+markers', name: 'P10–P90 Band', line: {{ color: '#f59e0b', width: 4 }} }});
+      sbTraces.push({{ x: [lastD, {json.dumps(fcst_5d_date)}, {json.dumps(fcst_20d_date)}], y: [lastP, {p50_5d_px}, {p50_20d_px}], type: 'scatter', mode: 'lines+markers', name: 'P50 Path (5d/20d)', line: {{ color: '#22c55e', width: 2, dash: 'dash' }} }});
+      sbTraces.push({{ x: [{json.dumps(fcst_5d_date)}, {json.dumps(fcst_5d_date)}], y: [{p10_5d_px}, {p90_5d_px}], type: 'scatter', mode: 'lines+markers', name: '5d P10–P90', line: {{ color: '#f59e0b', width: 3.5 }} }});
+      sbTraces.push({{ x: [{json.dumps(fcst_20d_date)}, {json.dumps(fcst_20d_date)}], y: [{p10_20d_px}, {p90_20d_px}], type: 'scatter', mode: 'lines+markers', name: '20d P10–P90', line: {{ color: '#a78bfa', width: 3.5 }} }});
     }}
     Plotly.newPlot('chart-sb', sbTraces, {{ ...baseLayout, height: 310, yaxis: {{ ...baseLayout.yaxis, title: '¢/lb' }} }}, cfg);
+
+    // 5. Learned Ridge feature weights (20d ENS_ABC)
+    Plotly.newPlot('chart-weights', [{{
+      type: 'bar', orientation: 'h',
+      y: {json.dumps(coef_labels)},
+      x: {json.dumps(coef_vals)},
+      marker: {{ color: {json.dumps(coef_colors)} }}
+    }}], {{
+      ...baseLayout, height: 290,
+      margin: {{ l: 175, r: 20, t: 10, b: 36 }},
+      xaxis: {{ ...baseLayout.xaxis, title: 'Expected 20d Return Impact (bps per +1σ)' }}
+    }}, cfg);
 
     // 2. Brazil rainfall
     const wxDates = {json.dumps(br_wx_dates)};

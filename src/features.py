@@ -286,6 +286,7 @@ def build_features() -> pd.DataFrame:
     # --- Forward targets (NEVER in FEATURE_SETS) ---
     df["r_fwd_1d"] = df["sb_close"].shift(-1) / df["sb_close"] - 1.0
     df["r_fwd_5d"] = df["sb_close"].shift(-5) / df["sb_close"] - 1.0
+    df["r_fwd_20d"] = df["sb_close"].shift(-20) / df["sb_close"] - 1.0
     df["log_r_fwd_1d"] = np.log(df["sb_close"].shift(-1) / df["sb_close"])
     df["delta_cent_fwd_1d"] = df["sb_close"].shift(-1) - df["sb_close"]
     df["is_tail_move_1d"] = (df["r_fwd_1d"].abs() > 2.0 * df["sb_rvol_20d"]).astype(float)
