@@ -800,25 +800,25 @@ def build_dashboard() -> None:
           <div class="kpi-sub mono">B&amp;H {_fmt_money(_safe_float(bh_tr.get('max_drawdown')))} (Δ {_fmt_money(dd_delta)})</div>
         </div>
       </div>
-      <div id="chart-eq" style="width:100%;height:310px;"></div>
-      <div id="chart-spread" style="width:100%;height:185px;margin-top:6px;"></div>
-      <div class="table-scroll" style="margin-top:12px;">
+      <div id="chart-eq" style="width:100%;height:260px;"></div>
+      <div class="table-scroll" style="margin-top:10px;">
         <table>
           <thead><tr><th>Strategy</th><th class="num">Net P&amp;L</th><th class="num">Return</th><th class="num">Sharpe</th><th class="num">Max DD</th><th class="num">Round-Turns</th><th class="num">Gross</th><th class="num">Friction</th><th class="num">Win Rate</th></tr></thead>
           <tbody>{h2h_rows}</tbody>
         </table>
       </div>
-      <div class="table-scroll" style="margin-top:14px;">
-        <table>
-          <thead><tr><th>Year</th><th class="num">MIX Ridge</th><th class="num">Buy &amp; Hold SB</th><th class="num">Spread (vs B&amp;H)</th><th>Result</th></tr></thead>
-          <tbody>{yearly_rows_html}</tbody>
-        </table>
-      </div>
-      <details>
-        <summary>Monthly P&amp;L Breakdown (last 24 months)</summary>
-        <div class="table-scroll" style="margin-top:8px;">
+      <details style="margin-top:10px;">
+        <summary>Full Historical Backtest Details (Spread Chart, Yearly &amp; Monthly)</summary>
+        <div id="chart-spread" style="width:100%;height:185px;margin-top:10px;"></div>
+        <div class="table-scroll" style="margin-top:12px;">
           <table>
-            <thead><tr><th>Month</th><th class="num">MIX Ridge</th><th class="num">Buy &amp; Hold SB</th><th class="num">Spread (vs B&amp;H)</th></tr></thead>
+            <thead><tr><th>Year</th><th class="num">Model_A</th><th class="num">Buy &amp; Hold SB</th><th class="num">Spread (vs B&amp;H)</th><th>Result</th></tr></thead>
+            <tbody>{yearly_rows_html}</tbody>
+          </table>
+        </div>
+        <div class="table-scroll" style="margin-top:12px;">
+          <table>
+            <thead><tr><th>Month</th><th class="num">Model_A</th><th class="num">Buy &amp; Hold SB</th><th class="num">Spread (vs B&amp;H)</th></tr></thead>
             <tbody>{monthly_rows_html}</tbody>
           </table>
         </div>
@@ -1027,7 +1027,7 @@ def build_dashboard() -> None:
       {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_mix)}, type: 'scatter', mode: 'lines', name: 'Model_A (Live, +IN/TH)', line: {{ color: '#38bdf8', width: 2.2 }} }},
       {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_ens)}, type: 'scatter', mode: 'lines', name: 'ENS_ABC (Premium: BR+IN+TH+COT)', line: {{ color: '#a78bfa', width: 2.2 }} }},
       {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_bh)}, type: 'scatter', mode: 'lines', name: 'Buy & Hold SB', line: {{ color: '#8b9bb0', width: 1.6, dash: 'dash' }} }},
-    ], {{ ...baseLayout, height: 320, yaxis: {{ ...baseLayout.yaxis, title: 'Equity ($)', tickprefix: '$', tickformat: ',.0f' }} }}, cfg);
+    ], {{ ...baseLayout, height: 260, yaxis: {{ ...baseLayout.yaxis, title: 'Equity ($)', tickprefix: '$', tickformat: ',.0f' }} }}, cfg);
 
     // 4b. Cumulative Outperformance Spread (MIX Ridge - Buy & Hold SB)
     Plotly.newPlot('chart-spread', [
