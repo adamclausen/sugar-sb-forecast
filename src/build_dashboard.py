@@ -353,6 +353,16 @@ def build_dashboard() -> None:
         },
     }
 
+    # Latest CEPEA/ESALQ Brazil hydrous ethanol reading (if cached)
+    cepea_path = BACKTEST_PARQUET.parent.parent / "data" / "raw" / "cepea" / "cepea_ethanol_weekly.parquet"
+    cepea_brl, cepea_usd, cepea_eq_cent = np.nan, np.nan, np.nan
+    if cepea_path.exists():
+        cdf = pd.read_parquet(cepea_path).sort_values("date")
+        if not cdf.empty:
+            cepea_brl = _safe_float(cdf["ethanol_brl_l"].iloc[-1], np.nan)
+            cepea_usd = _safe_float(cdf["ethanol_usd_l"].iloc[-1], np.nan)
+            cepea_eq_cent = cepea_usd * 32.0 if np.isfinite(cepea_usd) else np.nan
+
     # Live Input-Factor Signal Board
     def _lean_badge(direction: str) -> str:
         if direction == "BULL":
@@ -392,6 +402,9 @@ def build_dashboard() -> None:
         ("Thailand Growing Dryness (May–Oct)", f"Anom {th_p30_anom:+.0f} mm · Dry {_safe_float(latest.get('wx_th_grow_dry')):.0f} mm" if np.isfinite(th_p30_anom) else "—",
          "BULL" if _safe_float(latest.get("wx_th_grow_dry")) > 40 else "NEUTRAL",
          "Dryness during May–Oct growing season tightens Asian exports (#2 global exporter). Active in model.", "IN MODEL"),
+        ("CEPEA Hydrous Ethanol (Brazil)", f"R${cepea_brl:.2f}/L (${cepea_usd:.3f}/L · ~{cepea_eq_cent:.1f}¢ eq)" if np.isfinite(cepea_brl) and np.isfinite(cepea_eq_cent) else "—",
+         "BULL" if np.isfinite(cepea_eq_cent) and cepea_eq_cent > sb_close + 0.5 else ("BEAR" if np.isfinite(cepea_eq_cent) and cepea_eq_cent < sb_close - 0.5 else "NEUTRAL"),
+         "True local São Paulo ethanol price (CEPEA/ESALQ). When parity floor sits near/above SB, mills favor ethanol → limits sugar downside. (20d IC -0.0730).", "CONTEXT"),
         ("CFTC Managed Money (Lagged)", f"{cot_pct*100:+.1f}% OI ({cot_pctile*100:.0f}th 52w)" if np.isfinite(cot_pct) and np.isfinite(cot_pctile) else "—",
          "BEAR" if np.isfinite(cot_pctile) and cot_pctile >= 0.90 else ("BULL" if np.isfinite(cot_pctile) and cot_pctile <= 0.10 else "NEUTRAL"),
          "Tracks hedge-fund crowding (lagged post-Friday 3:30 PM ET). Extreme longs risk liquidation; extreme shorts risk squeezes.", "CONTEXT"),
