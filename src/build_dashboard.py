@@ -307,12 +307,12 @@ def build_dashboard() -> None:
                 {"date": "Starting Equity", "val": "$100,000.00"},
                 {"date": "Settled Live Days", "val": str(champ_days)},
                 {"date": "Net Live P&L", "val": _fmt_money(champ_pnl)},
-                {"date": "Strategy", "val": "MIX Ridge (5d+20d, 10d Hold)"},
+                {"date": "Strategy", "val": "MIX Ridge (5d+20d, +IN/TH, 20d Hold)"},
             ],
         },
         "signal_mix": {
-            "title": "MIX Ridge Signal (5d + 20d Blend, 10d Hold)",
-            "desc": "Combines standardized 5-day (40% weight) and 20-day (60% weight) Ridge return forecasts across 7 core price/energy/FX drivers. Holds for 10 trading days unless conviction flips outside ±0.25 z-score.",
+            "title": "MIX Ridge Signal (5d + 20d Blend, 20d Hold)",
+            "desc": "Combines standardized 5-day (40% weight) and 20-day (60% weight) Ridge return forecasts across 9 core price/energy/FX + IN/TH seasonal stress drivers. Holds for 20 trading days unless conviction flips outside ±0.25 z-score.",
             "source": "models/Model_A_5d.joblib & _20d.joblib",
             "source_url": "https://scikit-learn.org/stable/modules/linear_model.html#ridge-regression",
             "rows": [
@@ -486,6 +486,104 @@ def build_dashboard() -> None:
     else:
         ledger_rows_html = "<tr><td colspan='8' class='muted' style='text-align:center;padding:18px;'>Clean live ledger — $100,000.00 equity, 0 settled days.</td></tr>"
 
+    # Build data for the two sleek institutional tiles:
+    #   1) LIVE MODEL RACE: Model A vs ENS_ABC (Premium) vs Buy & Hold SB
+    #   2) PAPER-TRADE PROFIT & LOSS with Active / Pending | Latest Settled | All History tabs
+    latest_sig_dt = str(sigs["signal_date"].max()) if not sigs.empty else str(latest["date"].date())
+    race_models = [
+        ("Model_A", "Model A (Live, +IN/TH)", "#38bdf8"),
+        ("ENS_ABC", "ENS_ABC (Premium: BR+IN+TH+COT)", "#f59e0b"),
+        ("Buy_and_Hold", "Buy & Hold SB (Benchmark)", "#94a3b8"),
+    ]
+    race_rows_html = ""
+    any_settled = False
+    for mkey, mlabel, mcolor in race_models:
+        if mkey == "Buy_and_Hold":
+            race_rows_html += (
+                f"<tr>"
+                f"<td><span style='color:{mcolor};font-weight:600;'>{_esc(mlabel)}</span></td>"
+                f"<td class='mono'>0</td>"
+                f"<td class='mono'>$0.00</td>"
+                f"<td class='muted'>—</td>"
+                f"<td class='mono'>LONG</td>"
+                f"<td class='mono muted'>—</td>"
+                f"</tr>"
+            )
+            continue
+
+        s_sub = ledger.loc[ledger["model"] == mkey] if not ledger.empty else pd.DataFrame()
+        n_set = int(len(s_sub))
+        if n_set > 0:
+            any_settled = True
+        live_net = float(s_sub["net_pnl"].sum()) if n_set > 0 else 0.0
+        wr_str = f"{(s_sub['net_pnl'] > 0).mean() * 100:.1f}%" if n_set > 0 else "—"
+
+        sig_r = sigs.loc[(sigs["model"] == mkey) & (sigs["signal_date"] == latest_sig_dt)] if not sigs.empty else pd.DataFrame()
+        if not sig_r.empty:
+            sr = sig_r.iloc[-1]
+            slbl = str(sr.get("signal_label", "FLAT"))
+            sz = _safe_float(sr.get("blend_z"))
+            sig_disp = f"{slbl} (z={sz:+.2f})"
+            est_usd = _safe_float(sr.get("expected_move_usd")) if slbl != "FLAT" else 0.0
+            est_str = _fmt_money(est_usd)
+        else:
+            sig_disp = "FLAT"
+            est_str = "$0.00"
+
+        race_rows_html += (
+            f"<tr>"
+            f"<td><span style='color:{mcolor};font-weight:600;'>{_esc(mlabel)}</span></td>"
+            f"<td class='mono'>{n_set}</td>"
+            f"<td class='mono'>{_fmt_money(live_net) if live_net != 0 else '$0.00'}</td>"
+            f"<td class='mono muted'>{wr_str}</td>"
+            f"<td class='mono'>{_esc(sig_disp)}</td>"
+            f"<td class='mono'>{est_str}</td>"
+            f"</tr>"
+        )
+    race_leader = "See live net P&L" if any_settled else "Pending live settlement"
+
+    # Build JSON rows for tabbed PAPER-TRADE PROFIT & LOSS tile
+    pnl_records = []
+    if not sigs.empty:
+        settled_keys = set(zip(ledger["target_date"].astype(str), ledger["model"].astype(str))) if not ledger.empty else set()
+        for _, sr in sigs.sort_values(["target_date", "model"], ascending=[False, True]).iterrows():
+            td = str(sr.get("target_date", ""))
+            mk = str(sr.get("model", ""))
+            if (td, mk) in settled_keys:
+                continue
+            slbl = str(sr.get("signal_label", "FLAT"))
+            est_usd = _safe_float(sr.get("expected_move_usd")) if slbl != "FLAT" else 0.0
+            pnl_records.append({
+                "date": td,
+                "model": mk,
+                "label": "Model A (Live, +IN/TH)" if mk == "Model_A" else "ENS_ABC (Premium)",
+                "color": "#38bdf8" if mk == "Model_A" else "#f59e0b",
+                "status": "Pending",
+                "signal": f"{slbl} (z={_safe_float(sr.get('blend_z')):+.2f})",
+                "est_pnl": _fmt_money(est_usd) if est_usd != 0 else "$0.00",
+                "actual_pnl": "Pending",
+                "rationale": str(sr.get("rationale", "")),
+                "bucket": "pending",
+            })
+    if not ledger.empty:
+        latest_td = str(ledger["target_date"].max())
+        for _, r in ledger.sort_values(["target_date", "model"], ascending=[False, True]).head(80).iterrows():
+            td = str(r.get("target_date", ""))
+            mk = str(r.get("model", ""))
+            slbl = str(r.get("signal_label", "FLAT"))
+            pnl_records.append({
+                "date": td,
+                "model": mk,
+                "label": "Model A (Live, +IN/TH)" if mk == "Model_A" else "ENS_ABC (Premium)",
+                "color": "#38bdf8" if mk == "Model_A" else "#f59e0b",
+                "status": "Settled",
+                "signal": slbl,
+                "est_pnl": f"{_safe_float(r.get('pred_p50_bps')):+.0f} bps",
+                "actual_pnl": _fmt_money(_safe_float(r.get("net_pnl"))),
+                "rationale": str(r.get("rationale", "")),
+                "bucket": "latest_settled" if td == latest_td else "settled",
+            })
+
     r_status = str(risk.get("status", "GREEN")).upper()
     r_cls = "risk-green" if r_status == "GREEN" else ("risk-amber" if r_status == "AMBER" else "risk-red")
     r_drivers = "".join(f"<li>{_esc(d)}</li>" for d in risk.get("drivers", []))
@@ -553,6 +651,14 @@ def build_dashboard() -> None:
     .sig-short {{ background: rgba(239,68,68,0.18); color: var(--red); }}
     .sig-flat {{ background: rgba(139,155,176,0.18); color: var(--muted); }}
     details summary {{ cursor: pointer; color: var(--blue); font-size: 12.5px; font-weight: 500; margin-top: 8px; }}
+    .tab-bar {{ display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 8px; }}
+    .tab-btn {{ background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); padding: 6px 12px; border-radius: 7px; cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 500; transition: all .15s; }}
+    .tab-btn:hover {{ border-color: var(--blue); color: var(--text); }}
+    .tab-btn.active {{ border-color: #3b82f6; color: var(--text); background: rgba(59,130,246,0.14); }}
+    .expand-btn {{ background: transparent; border: 0; color: var(--blue); cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 500; padding: 0; }}
+    .expand-btn:hover {{ text-decoration: underline; }}
+    .clickable-row {{ cursor: pointer; }}
+    .clickable-row:hover td {{ background: rgba(255,255,255,0.025); }}
     .table-scroll {{ overflow-x: auto; }}
     .modal-bg {{ display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }}
     .modal-bg.open {{ display: flex; }}
@@ -769,11 +875,32 @@ def build_dashboard() -> None:
     </div>
 
     <div class="card">
-      <h2><span>Live Paper-Trading Ledger (Model_A vs. Premium ENS_ABC)</span><span class="muted mono" style="font-size:11px;">$37.40 round-turn friction · Max 1 contract</span></h2>
+      <h2 style="text-transform:uppercase;letter-spacing:0.04em;font-size:13.5px;">
+        <span>Live Model Race: Model A vs. ENS_ABC (Premium) vs. Buy &amp; Hold SB</span>
+      </h2>
+      <p class="muted" style="margin:-4px 0 10px;font-size:12.5px;">Leader: <strong style="color:var(--text);">{_esc(race_leader)}</strong> &middot; Latest day: {_esc(latest_sig_dt)}</p>
       <div class="table-scroll">
         <table>
-          <thead><tr><th>Target Date</th><th>Model</th><th>Signal</th><th class="num">Entry → Exit</th><th class="num">Pred (5d / 20d)</th><th class="num">Realized</th><th class="num">Net P&amp;L</th><th>Cutoff</th></tr></thead>
-          <tbody>{ledger_rows_html}</tbody>
+          <thead><tr><th>Model</th><th>Settled Days</th><th>Live Net P&amp;L</th><th>Win Rate</th><th>Latest Signal</th><th>Est. 20d P&amp;L</th></tr></thead>
+          <tbody>{race_rows_html}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="text-transform:uppercase;letter-spacing:0.04em;font-size:13.5px;">
+        <span>Paper-Trade Profit &amp; Loss</span>
+      </h2>
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="filterPnl('pending', this)">Active / Pending</button>
+        <button class="tab-btn" onclick="filterPnl('latest_settled', this)">Latest Settled</button>
+        <button class="tab-btn" onclick="filterPnl('all', this)">All History (1 Row/Model)</button>
+      </div>
+      <p class="muted" style="margin:4px 0 10px;font-size:12.5px;">Upcoming locked-in trades (click any row to inspect rationale) &middot; 1 SB contract (112,000 lbs) &middot; $37.40 round-turn fee</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Date</th><th>Model</th><th>Status</th><th>Signal</th><th>Est. P&amp;L</th><th>Actual P&amp;L</th><th>Details</th></tr></thead>
+          <tbody id="pnl-tbody"></tbody>
         </table>
       </div>
     </div>
@@ -807,6 +934,45 @@ def build_dashboard() -> None:
       document.getElementById('kpi-modal').classList.add('open');
     }}
     function closeModal() {{ document.getElementById('kpi-modal').classList.remove('open'); }}
+
+    const PNL_RECORDS = {json.dumps(pnl_records)};
+    function toggleRat(idx) {{
+      const el = document.getElementById('rat-' + idx);
+      if (!el) return;
+      el.style.display = (el.style.display === 'table-row') ? 'none' : 'table-row';
+    }}
+    function filterPnl(tab, btn) {{
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const rows = PNL_RECORDS.filter(r => {{
+        if (tab === 'pending') return r.bucket === 'pending';
+        if (tab === 'latest_settled') return r.bucket === 'latest_settled';
+        return true;
+      }});
+      const tb = document.getElementById('pnl-tbody');
+      if (!rows.length) {{
+        const msg = tab === 'latest_settled'
+          ? 'No settled trades yet — clean start at $100,000.00 (0 settled days).'
+          : 'No matching trades in this view.';
+        tb.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;padding:18px;">${{msg}}</td></tr>`;
+        return;
+      }}
+      tb.innerHTML = rows.map((r, i) => `
+        <tr class="clickable-row" onclick="toggleRat(${{i}})">
+          <td class="mono">${{r.date}}</td>
+          <td><span style="color:${{r.color}};font-weight:600;">${{r.label}}</span></td>
+          <td>${{r.status}}</td>
+          <td class="mono">${{r.signal}}</td>
+          <td class="mono">${{r.est_pnl}}</td>
+          <td class="mono">${{r.actual_pnl}}</td>
+          <td><button class="expand-btn" onclick="event.stopPropagation();toggleRat(${{i}})">View rationale &#9662;</button></td>
+        </tr>
+        <tr id="rat-${{i}}" class="rationale-row" style="display:none;">
+          <td colspan="7"><em>Why:</em> ${{r.rationale}}</td>
+        </tr>
+      `).join('');
+    }}
+    filterPnl('pending', document.querySelector('.tab-btn.active'));
 
     const baseLayout = {{
       paper_bgcolor: '#121821', plot_bgcolor: '#121821',

@@ -3745,6 +3745,14 @@ return Plotly;
     .sig-short { background: rgba(239,68,68,0.18); color: var(--red); }
     .sig-flat { background: rgba(139,155,176,0.18); color: var(--muted); }
     details summary { cursor: pointer; color: var(--blue); font-size: 12.5px; font-weight: 500; margin-top: 8px; }
+    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 8px; }
+    .tab-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); padding: 6px 12px; border-radius: 7px; cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 500; transition: all .15s; }
+    .tab-btn:hover { border-color: var(--blue); color: var(--text); }
+    .tab-btn.active { border-color: #3b82f6; color: var(--text); background: rgba(59,130,246,0.14); }
+    .expand-btn { background: transparent; border: 0; color: var(--blue); cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 500; padding: 0; }
+    .expand-btn:hover { text-decoration: underline; }
+    .clickable-row { cursor: pointer; }
+    .clickable-row:hover td { background: rgba(255,255,255,0.025); }
     .table-scroll { overflow-x: auto; }
     .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
     .modal-bg.open { display: flex; }
@@ -3760,7 +3768,7 @@ return Plotly;
 <body>
   <div class="status-strip">
     <div><strong>ICE Sugar No. 11 (SB=F)</strong> &nbsp;|&nbsp; MIX Ridge (5d+20d, +IN/TH Seasonal, 20d Hold) vs. Buy &amp; Hold &nbsp;|&nbsp; 112,000 lbs ($1,120 / 1¢)</div>
-    <div class="mono">As of <strong>2026-12-23</strong> &nbsp;|&nbsp; Cutoff 13:00 ET: <strong>PASS ✅</strong> &nbsp;|&nbsp; Built 2026-12-24 04:40 UTC</div>
+    <div class="mono">As of <strong>2026-12-23</strong> &nbsp;|&nbsp; Cutoff 13:00 ET: <strong>PASS ✅</strong> &nbsp;|&nbsp; Built 2026-12-24 04:55 UTC</div>
   </div>
 
   <div class="wrap">
@@ -3961,11 +3969,32 @@ return Plotly;
     </div>
 
     <div class="card">
-      <h2><span>Live Paper-Trading Ledger (Model_A vs. Premium ENS_ABC)</span><span class="muted mono" style="font-size:11px;">$37.40 round-turn friction · Max 1 contract</span></h2>
+      <h2 style="text-transform:uppercase;letter-spacing:0.04em;font-size:13.5px;">
+        <span>Live Model Race: Model A vs. ENS_ABC (Premium) vs. Buy &amp; Hold SB</span>
+      </h2>
+      <p class="muted" style="margin:-4px 0 10px;font-size:12.5px;">Leader: <strong style="color:var(--text);">Pending live settlement</strong> &middot; Latest day: 2026-12-23</p>
       <div class="table-scroll">
         <table>
-          <thead><tr><th>Target Date</th><th>Model</th><th>Signal</th><th class="num">Entry → Exit</th><th class="num">Pred (5d / 20d)</th><th class="num">Realized</th><th class="num">Net P&amp;L</th><th>Cutoff</th></tr></thead>
-          <tbody><tr><td>2026-12-24 <span class='muted'>(Pending)</span></td><td><strong>ENS_ABC</strong><span class='badge badge-muted'>SHADOW</span></td><td><span class='sig-pill sig-long'>LONG</span></td><td class='num'>17.69 → —</td><td class='num'>-5 / +66 bps</td><td class='num'>—</td><td class='num'>—</td><td>✅</td></tr><tr class='rationale-row'><td colspan='8'><em>Why:</em> LONG 1 SB (20d hold) — Blend z=+0.37 (5d=-5 bps, 20d=+66 bps). Inputs: SB 5d +80 bps; SB 20d +17 bps; RBOB 5d +279 bps; Brent 5d +239 bps; USD/BRL 5d -213 bps; SB/RB z60=+0.70; IN stress=0mm; TH grow dry=0mm; Brazil CS stress=0mm; COT MM +11.4% OI (65th 52w).</td></tr><tr><td>2026-12-24 <span class='muted'>(Pending)</span></td><td><strong>Model_A</strong><span class='badge badge-blue'>LIVE</span></td><td><span class='sig-pill sig-flat'>FLAT</span></td><td class='num'>17.69 → —</td><td class='num'>-9 / +24 bps</td><td class='num'>—</td><td class='num'>—</td><td>✅</td></tr><tr class='rationale-row'><td colspan='8'><em>Why:</em> FLAT (Cash) — Blend z=-0.05 inside ±0.25 deadzone (5d=-9 bps, 20d=+24 bps). Inputs: SB 5d +80 bps; SB 20d +17 bps; RBOB 5d +279 bps; Brent 5d +239 bps; USD/BRL 5d -213 bps; SB/RB z60=+0.70; IN stress=0mm; TH grow dry=0mm.</td></tr></tbody>
+          <thead><tr><th>Model</th><th>Settled Days</th><th>Live Net P&amp;L</th><th>Win Rate</th><th>Latest Signal</th><th>Est. 20d P&amp;L</th></tr></thead>
+          <tbody><tr><td><span style='color:#38bdf8;font-weight:600;'>Model A (Live, +IN/TH)</span></td><td class='mono'>0</td><td class='mono'>$0.00</td><td class='mono muted'>—</td><td class='mono'>FLAT (z=-0.05)</td><td class='mono'>$0.00</td></tr><tr><td><span style='color:#f59e0b;font-weight:600;'>ENS_ABC (Premium: BR+IN+TH+COT)</span></td><td class='mono'>0</td><td class='mono'>$0.00</td><td class='mono muted'>—</td><td class='mono'>LONG (z=+0.36)</td><td class='mono'>+$130.44</td></tr><tr><td><span style='color:#94a3b8;font-weight:600;'>Buy &amp; Hold SB (Benchmark)</span></td><td class='mono'>0</td><td class='mono'>$0.00</td><td class='muted'>—</td><td class='mono'>LONG</td><td class='mono muted'>—</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="text-transform:uppercase;letter-spacing:0.04em;font-size:13.5px;">
+        <span>Paper-Trade Profit &amp; Loss</span>
+      </h2>
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="filterPnl('pending', this)">Active / Pending</button>
+        <button class="tab-btn" onclick="filterPnl('latest_settled', this)">Latest Settled</button>
+        <button class="tab-btn" onclick="filterPnl('all', this)">All History (1 Row/Model)</button>
+      </div>
+      <p class="muted" style="margin:4px 0 10px;font-size:12.5px;">Upcoming locked-in trades (click any row to inspect rationale) &middot; 1 SB contract (112,000 lbs) &middot; $37.40 round-turn fee</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Date</th><th>Model</th><th>Status</th><th>Signal</th><th>Est. P&amp;L</th><th>Actual P&amp;L</th><th>Details</th></tr></thead>
+          <tbody id="pnl-tbody"></tbody>
         </table>
       </div>
     </div>
@@ -3987,7 +4016,7 @@ return Plotly;
   </div>
 
   <script>
-    const KPI_MODALS = {"sb_price": {"title": "ICE Sugar No. 11 (SB=F) Front-Month Close", "desc": "Continuous front-month raw sugar futures (112,000 lbs; $1,120 per 1.00 \u00a2/lb; settles 1:00 PM ET).", "source": "yfinance (SB=F)", "source_url": "https://finance.yahoo.com/quote/SB%3DF/", "rows": [{"date": "2026-12-15", "val": "17.45 \u00a2/lb (-1.80%)"}, {"date": "2026-12-16", "val": "17.55 \u00a2/lb (+0.57%)"}, {"date": "2026-12-17", "val": "17.76 \u00a2/lb (+1.20%)"}, {"date": "2026-12-18", "val": "17.75 \u00a2/lb (-0.06%)"}, {"date": "2026-12-21", "val": "17.56 \u00a2/lb (-1.07%)"}, {"date": "2026-12-22", "val": "17.42 \u00a2/lb (-0.80%)"}, {"date": "2026-12-23", "val": "17.69 \u00a2/lb (+1.55%)"}]}, "paper_acct": {"title": "$100,000 Live Paper Account", "desc": "Counts ONLY live trades where before_cutoff == True. Max 1 contract, $37.40 round-turn friction ($15 commission + 2 ticks slippage). Starts cleanly at $100,000.00 (0 settled days).", "source": "reports/paper_ledger.csv", "source_url": "https://www.ice.com/products/23/Sugar-No-11-Futures", "rows": [{"date": "Starting Equity", "val": "$100,000.00"}, {"date": "Settled Live Days", "val": "0"}, {"date": "Net Live P&L", "val": "$0.00"}, {"date": "Strategy", "val": "MIX Ridge (5d+20d, 10d Hold)"}]}, "signal_mix": {"title": "MIX Ridge Signal (5d + 20d Blend, 10d Hold)", "desc": "Combines standardized 5-day (40% weight) and 20-day (60% weight) Ridge return forecasts across 7 core price/energy/FX drivers. Holds for 10 trading days unless conviction flips outside \u00b10.25 z-score.", "source": "models/Model_A_5d.joblib & _20d.joblib", "source_url": "https://scikit-learn.org/stable/modules/linear_model.html#ridge-regression", "rows": [{"date": "Signal / Target Date", "val": "2026-12-23 \u2192 2026-12-24"}, {"date": "Position / Blend z", "val": "FLAT (z = -0.05)"}, {"date": "5d Expected Return", "val": "-9 bps (\u2192 17.67 \u00a2/lb)"}, {"date": "20d Expected Return", "val": "+24 bps (\u2192 17.73 \u00a2/lb)"}]}, "ethanol_parity": {"title": "SB / RBOB Ethanol-Parity Proxy", "desc": "Ratio of Sugar No. 11 (\u00a2/lb) to RBOB Gasoline (\u00a2/gal). Higher RBOB raises Brazil hydrous ethanol profitability, pulling cane from sugar toward ethanol (bullish SB).", "source": "yfinance (SB=F / RB=F)", "source_url": "https://finance.yahoo.com/quote/RB%3DF/", "rows": [{"date": "2026-12-15", "val": "0.0755 | RB $2.311"}, {"date": "2026-12-16", "val": "0.0729 | RB $2.407"}, {"date": "2026-12-17", "val": "0.0721 | RB $2.462"}, {"date": "2026-12-18", "val": "0.0724 | RB $2.453"}, {"date": "2026-12-21", "val": "0.0711 | RB $2.470"}, {"date": "2026-12-22", "val": "0.0696 | RB $2.503"}, {"date": "2026-12-23", "val": "0.0715 | RB $2.474"}]}, "usdbrl": {"title": "USD/BRL & Brazilian Mill Revenue (SB \u00d7 BRL)", "desc": "A weaker Brazilian Real (higher USD/BRL) boosts local-currency revenue for Brazil Center-South mills, encouraging sugar exports (bearish USD-priced SB).", "source": "yfinance (USDBRL=X)", "source_url": "https://finance.yahoo.com/quote/USDBRL%3DX/", "rows": [{"date": "2026-12-15", "val": "BRL 5.7694 | SB\u00d7BRL 100.68"}, {"date": "2026-12-16", "val": "BRL 5.7812 | SB\u00d7BRL 101.46"}, {"date": "2026-12-17", "val": "BRL 5.7604 | SB\u00d7BRL 102.30"}, {"date": "2026-12-18", "val": "BRL 5.6638 | SB\u00d7BRL 100.53"}, {"date": "2026-12-21", "val": "BRL 5.6761 | SB\u00d7BRL 99.67"}, {"date": "2026-12-22", "val": "BRL 5.6404 | SB\u00d7BRL 98.26"}, {"date": "2026-12-23", "val": "BRL 5.6582 | SB\u00d7BRL 100.09"}]}, "cot_pos": {"title": "CFTC Managed Money Net Positioning (Lagged)", "desc": "Weekly CFTC Disaggregated COT futures-only Managed Money net % of Open Interest, lagged strictly to Saturday post-Friday 3:30 PM ET release.", "source": "CFTC Disaggregated COT (080732)", "source_url": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm", "rows": [{"date": "Latest Release Date", "val": "2026-12-19"}, {"date": "MM Net % OI", "val": "+11.4%"}, {"date": "52-Week Percentile", "val": "65th"}, {"date": "Brazil 30d Rain Anom", "val": "+99 mm"}]}};
+    const KPI_MODALS = {"sb_price": {"title": "ICE Sugar No. 11 (SB=F) Front-Month Close", "desc": "Continuous front-month raw sugar futures (112,000 lbs; $1,120 per 1.00 \u00a2/lb; settles 1:00 PM ET).", "source": "yfinance (SB=F)", "source_url": "https://finance.yahoo.com/quote/SB%3DF/", "rows": [{"date": "2026-12-15", "val": "17.45 \u00a2/lb (-1.80%)"}, {"date": "2026-12-16", "val": "17.55 \u00a2/lb (+0.57%)"}, {"date": "2026-12-17", "val": "17.76 \u00a2/lb (+1.20%)"}, {"date": "2026-12-18", "val": "17.75 \u00a2/lb (-0.06%)"}, {"date": "2026-12-21", "val": "17.56 \u00a2/lb (-1.07%)"}, {"date": "2026-12-22", "val": "17.42 \u00a2/lb (-0.80%)"}, {"date": "2026-12-23", "val": "17.69 \u00a2/lb (+1.55%)"}]}, "paper_acct": {"title": "$100,000 Live Paper Account", "desc": "Counts ONLY live trades where before_cutoff == True. Max 1 contract, $37.40 round-turn friction ($15 commission + 2 ticks slippage). Starts cleanly at $100,000.00 (0 settled days).", "source": "reports/paper_ledger.csv", "source_url": "https://www.ice.com/products/23/Sugar-No-11-Futures", "rows": [{"date": "Starting Equity", "val": "$100,000.00"}, {"date": "Settled Live Days", "val": "0"}, {"date": "Net Live P&L", "val": "$0.00"}, {"date": "Strategy", "val": "MIX Ridge (5d+20d, +IN/TH, 20d Hold)"}]}, "signal_mix": {"title": "MIX Ridge Signal (5d + 20d Blend, 20d Hold)", "desc": "Combines standardized 5-day (40% weight) and 20-day (60% weight) Ridge return forecasts across 9 core price/energy/FX + IN/TH seasonal stress drivers. Holds for 20 trading days unless conviction flips outside \u00b10.25 z-score.", "source": "models/Model_A_5d.joblib & _20d.joblib", "source_url": "https://scikit-learn.org/stable/modules/linear_model.html#ridge-regression", "rows": [{"date": "Signal / Target Date", "val": "2026-12-23 \u2192 2026-12-24"}, {"date": "Position / Blend z", "val": "FLAT (z = -0.05)"}, {"date": "5d Expected Return", "val": "-9 bps (\u2192 17.67 \u00a2/lb)"}, {"date": "20d Expected Return", "val": "+24 bps (\u2192 17.73 \u00a2/lb)"}]}, "ethanol_parity": {"title": "SB / RBOB Ethanol-Parity Proxy", "desc": "Ratio of Sugar No. 11 (\u00a2/lb) to RBOB Gasoline (\u00a2/gal). Higher RBOB raises Brazil hydrous ethanol profitability, pulling cane from sugar toward ethanol (bullish SB).", "source": "yfinance (SB=F / RB=F)", "source_url": "https://finance.yahoo.com/quote/RB%3DF/", "rows": [{"date": "2026-12-15", "val": "0.0755 | RB $2.311"}, {"date": "2026-12-16", "val": "0.0729 | RB $2.407"}, {"date": "2026-12-17", "val": "0.0721 | RB $2.462"}, {"date": "2026-12-18", "val": "0.0724 | RB $2.453"}, {"date": "2026-12-21", "val": "0.0711 | RB $2.470"}, {"date": "2026-12-22", "val": "0.0696 | RB $2.503"}, {"date": "2026-12-23", "val": "0.0715 | RB $2.474"}]}, "usdbrl": {"title": "USD/BRL & Brazilian Mill Revenue (SB \u00d7 BRL)", "desc": "A weaker Brazilian Real (higher USD/BRL) boosts local-currency revenue for Brazil Center-South mills, encouraging sugar exports (bearish USD-priced SB).", "source": "yfinance (USDBRL=X)", "source_url": "https://finance.yahoo.com/quote/USDBRL%3DX/", "rows": [{"date": "2026-12-15", "val": "BRL 5.7694 | SB\u00d7BRL 100.68"}, {"date": "2026-12-16", "val": "BRL 5.7812 | SB\u00d7BRL 101.46"}, {"date": "2026-12-17", "val": "BRL 5.7604 | SB\u00d7BRL 102.30"}, {"date": "2026-12-18", "val": "BRL 5.6638 | SB\u00d7BRL 100.53"}, {"date": "2026-12-21", "val": "BRL 5.6761 | SB\u00d7BRL 99.67"}, {"date": "2026-12-22", "val": "BRL 5.6404 | SB\u00d7BRL 98.26"}, {"date": "2026-12-23", "val": "BRL 5.6582 | SB\u00d7BRL 100.09"}]}, "cot_pos": {"title": "CFTC Managed Money Net Positioning (Lagged)", "desc": "Weekly CFTC Disaggregated COT futures-only Managed Money net % of Open Interest, lagged strictly to Saturday post-Friday 3:30 PM ET release.", "source": "CFTC Disaggregated COT (080732)", "source_url": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm", "rows": [{"date": "Latest Release Date", "val": "2026-12-19"}, {"date": "MM Net % OI", "val": "+11.4%"}, {"date": "52-Week Percentile", "val": "65th"}, {"date": "Brazil 30d Rain Anom", "val": "+99 mm"}]}};
     function openModal(key) {
       const d = KPI_MODALS[key];
       if (!d) return;
@@ -3999,6 +4028,45 @@ return Plotly;
       document.getElementById('kpi-modal').classList.add('open');
     }
     function closeModal() { document.getElementById('kpi-modal').classList.remove('open'); }
+
+    const PNL_RECORDS = [{"date": "2026-12-24", "model": "ENS_ABC", "label": "ENS_ABC (Premium)", "color": "#f59e0b", "status": "Pending", "signal": "LONG (z=+0.36)", "est_pnl": "+$130.44", "actual_pnl": "Pending", "rationale": "LONG 1 SB (20d hold) \u2014 Blend z=+0.37 (5d=-5 bps, 20d=+66 bps). Inputs: SB 5d +80 bps; SB 20d +17 bps; RBOB 5d +279 bps; Brent 5d +239 bps; USD/BRL 5d -213 bps; SB/RB z60=+0.70; IN stress=0mm; TH grow dry=0mm; Brazil CS stress=0mm; COT MM +11.4% OI (65th 52w).", "bucket": "pending"}, {"date": "2026-12-24", "model": "Model_A", "label": "Model A (Live, +IN/TH)", "color": "#38bdf8", "status": "Pending", "signal": "FLAT (z=-0.05)", "est_pnl": "$0.00", "actual_pnl": "Pending", "rationale": "FLAT (Cash) \u2014 Blend z=-0.05 inside \u00b10.25 deadzone (5d=-9 bps, 20d=+24 bps). Inputs: SB 5d +80 bps; SB 20d +17 bps; RBOB 5d +279 bps; Brent 5d +239 bps; USD/BRL 5d -213 bps; SB/RB z60=+0.70; IN stress=0mm; TH grow dry=0mm.", "bucket": "pending"}];
+    function toggleRat(idx) {
+      const el = document.getElementById('rat-' + idx);
+      if (!el) return;
+      el.style.display = (el.style.display === 'table-row') ? 'none' : 'table-row';
+    }
+    function filterPnl(tab, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const rows = PNL_RECORDS.filter(r => {
+        if (tab === 'pending') return r.bucket === 'pending';
+        if (tab === 'latest_settled') return r.bucket === 'latest_settled';
+        return true;
+      });
+      const tb = document.getElementById('pnl-tbody');
+      if (!rows.length) {
+        const msg = tab === 'latest_settled'
+          ? 'No settled trades yet — clean start at $100,000.00 (0 settled days).'
+          : 'No matching trades in this view.';
+        tb.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;padding:18px;">${msg}</td></tr>`;
+        return;
+      }
+      tb.innerHTML = rows.map((r, i) => `
+        <tr class="clickable-row" onclick="toggleRat(${i})">
+          <td class="mono">${r.date}</td>
+          <td><span style="color:${r.color};font-weight:600;">${r.label}</span></td>
+          <td>${r.status}</td>
+          <td class="mono">${r.signal}</td>
+          <td class="mono">${r.est_pnl}</td>
+          <td class="mono">${r.actual_pnl}</td>
+          <td><button class="expand-btn" onclick="event.stopPropagation();toggleRat(${i})">View rationale &#9662;</button></td>
+        </tr>
+        <tr id="rat-${i}" class="rationale-row" style="display:none;">
+          <td colspan="7"><em>Why:</em> ${r.rationale}</td>
+        </tr>
+      `).join('');
+    }
+    filterPnl('pending', document.querySelector('.tab-btn.active'));
 
     const baseLayout = {
       paper_bgcolor: '#121821', plot_bgcolor: '#121821',
