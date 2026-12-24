@@ -56,14 +56,13 @@ def _build_rationale(model_name: str, row: pd.Series, pos: int, p5_bps: float, p
         f"Brent 5d {_fmt_bps(row.get('bz_ret_5d', np.nan))}",
         f"USD/BRL 5d {_fmt_bps(row.get('usdbrl_ret_5d', np.nan))}",
         f"SB/RB z60={row.get('sb_rb_ratio_zscore_60d', 0.0):+.2f}" if pd.notna(row.get("sb_rb_ratio_zscore_60d")) else "SB/RB z60=n/a",
+        f"IN stress={row.get('wx_in_stress', 0.0):.0f}mm",
+        f"TH grow dry={row.get('wx_th_grow_dry', 0.0):.0f}mm",
     ]
     if model_name in ("Model_B", "ENS_ABC"):
-        br_p = row.get("wx_brazil_cs_precip_30d_anom", np.nan)
-        in_p = row.get("wx_india_precip_30d_anom", np.nan)
-        if pd.notna(br_p):
-            parts.append(f"Brazil CS 30d rain anom {br_p:+.0f}mm")
-        if pd.notna(in_p):
-            parts.append(f"India 30d rain anom {in_p:+.0f}mm")
+        br_s = row.get("wx_br_stress", np.nan)
+        if pd.notna(br_s):
+            parts.append(f"Brazil CS stress={br_s:.0f}mm")
     if model_name in ("Model_C", "ENS_ABC"):
         mm_pct = row.get("cot_mm_net_pct_oi", np.nan)
         pct = row.get("cot_mm_pct_oi_pctile_52w", np.nan)
@@ -77,7 +76,7 @@ def _build_rationale(model_name: str, row: pd.Series, pos: int, p5_bps: float, p
             f"(5d={p5_bps:+.0f} bps, 20d={p20_bps:+.0f} bps). Inputs: {driver_str}."
         )
     return (
-        f"{dir_lbl} (10d hold) — Blend z={blend_z:+.2f} "
+        f"{dir_lbl} (20d hold) — Blend z={blend_z:+.2f} "
         f"(5d={p5_bps:+.0f} bps, 20d={p20_bps:+.0f} bps). Inputs: {driver_str}."
     )
 

@@ -45,6 +45,9 @@ FEATURE_LABELS = {
     "sb_rb_ratio_zscore_60d": "SB/RBOB Parity Z-Score (60d)",
     "wx_brazil_cs_precip_30d_anom": "Brazil CS 30d Rain Anomaly",
     "wx_india_precip_30d_anom": "India 30d Rain Anomaly",
+    "wx_in_stress": "India Seasonal Stress (Monsoon/Harvest)",
+    "wx_th_grow_dry": "Thailand Growing Dryness (May–Oct)",
+    "wx_br_stress": "Brazil CS Seasonal Stress",
     "cot_mm_net_pct_oi": "COT Managed Money Net % OI",
     "cot_mm_pct_oi_pctile_52w": "COT Managed Money 52w Pctile",
 }
@@ -238,7 +241,7 @@ def build_dashboard() -> None:
         )
 
     h2h_rows = (
-        _comp_row("MIX Ridge (5d+20d, 10d Hold)", mix_tr, "<span class='badge badge-blue'>LIVE</span>", highlight=True)
+        _comp_row("MIX Ridge (5d+20d, +IN/TH Seasonal, 20d Hold)", mix_tr, "<span class='badge badge-blue'>LIVE</span>", highlight=True)
         + _comp_row("Buy & Hold SB", bh_tr, "<span class='badge badge-muted'>BENCHMARK</span>", highlight=False)
     )
 
@@ -382,10 +385,13 @@ def build_dashboard() -> None:
          "Captures multi-day swing momentum vs. overextension mean-reversion (returns only, never raw price levels).", "IN MODEL"),
         ("Brazil CS Cane-Belt Rain (30d)", f"{br_p30:.0f} mm (anom {br_p30_anom:+.0f} mm)" if np.isfinite(br_p30) and np.isfinite(br_p30_anom) else "—",
          "BULL" if np.isfinite(br_p30_anom) and abs(br_p30_anom) > 60 else "NEUTRAL",
-         "Excess rain stalls harvest & crushing trucks; severe dryness cuts cane yields. Context monitor (not in core 7-feat model).", "CONTEXT"),
-        ("India & Thailand Rain Anom (30d)", f"IN {in_p30_anom:+.0f} mm · TH {th_p30_anom:+.0f} mm" if np.isfinite(in_p30_anom) and np.isfinite(th_p30_anom) else "—",
-         "BULL" if (np.isfinite(in_p30_anom) and in_p30_anom < -60) or (np.isfinite(th_p30_anom) and th_p30_anom < -60) else "NEUTRAL",
-         "India monsoon shortfalls raise export-ban risk; Thailand is the #2 seaborne exporter.", "CONTEXT"),
+         "Excess rain stalls harvest & crushing trucks; severe dryness cuts cane yields. Context monitor (priced fast by radar desks).", "CONTEXT"),
+        ("India Seasonal Stress (Monsoon/Harvest)", f"Anom {in_p30_anom:+.0f} mm · Stress {_safe_float(latest.get('wx_in_stress')):.0f} mm" if np.isfinite(in_p30_anom) else "—",
+         "BULL" if _safe_float(latest.get("wx_in_stress")) > 40 else "NEUTRAL",
+         "Monsoon deficits (Jun–Sep) raise export-ban risk; harvest rain (Nov–Apr) delays crushing. Active in model.", "IN MODEL"),
+        ("Thailand Growing Dryness (May–Oct)", f"Anom {th_p30_anom:+.0f} mm · Dry {_safe_float(latest.get('wx_th_grow_dry')):.0f} mm" if np.isfinite(th_p30_anom) else "—",
+         "BULL" if _safe_float(latest.get("wx_th_grow_dry")) > 40 else "NEUTRAL",
+         "Dryness during May–Oct growing season tightens Asian exports (#2 global exporter). Active in model.", "IN MODEL"),
         ("CFTC Managed Money (Lagged)", f"{cot_pct*100:+.1f}% OI ({cot_pctile*100:.0f}th 52w)" if np.isfinite(cot_pct) and np.isfinite(cot_pctile) else "—",
          "BEAR" if np.isfinite(cot_pctile) and cot_pctile >= 0.90 else ("BULL" if np.isfinite(cot_pctile) and cot_pctile <= 0.10 else "NEUTRAL"),
          "Tracks hedge-fund crowding (lagged post-Friday 3:30 PM ET). Extreme longs risk liquidation; extreme shorts risk squeezes.", "CONTEXT"),
@@ -509,7 +515,7 @@ def build_dashboard() -> None:
 </head>
 <body>
   <div class="status-strip">
-    <div><strong>ICE Sugar No. 11 (SB=F)</strong> &nbsp;|&nbsp; MIX Ridge (5d+20d, 10d Hold) vs. Buy &amp; Hold &nbsp;|&nbsp; 112,000 lbs ($1,120 / 1¢)</div>
+    <div><strong>ICE Sugar No. 11 (SB=F)</strong> &nbsp;|&nbsp; MIX Ridge (5d+20d, +IN/TH Seasonal, 20d Hold) vs. Buy &amp; Hold &nbsp;|&nbsp; 112,000 lbs ($1,120 / 1¢)</div>
     <div class="mono">As of <strong>{_esc(str(latest['date'].date()))}</strong> &nbsp;|&nbsp; Cutoff 13:00 ET: <strong>{'PASS ✅' if cutoff_ok else 'LATE ⚠️'}</strong> &nbsp;|&nbsp; Built {updated_utc}</div>
   </div>
 
@@ -540,7 +546,7 @@ def build_dashboard() -> None:
       <button class="kpi" onclick="openModal('signal_mix')">
         <div class="kpi-label">MIX Ridge Signal</div>
         <div class="kpi-val"><span class="sig-pill {sig_cls}" style="font-size:14px;">{_esc(sig_lbl)}</span></div>
-        <div class="kpi-sub mono">z={sig_z:+.2f} · 10d Hold</div>
+        <div class="kpi-sub mono">z={sig_z:+.2f} · 20d Hold</div>
       </button>
       <button class="kpi" onclick="openModal('ethanol_parity')">
         <div class="kpi-label">SB / RBOB Parity</div>
@@ -611,7 +617,7 @@ def build_dashboard() -> None:
 
     <div class="card">
       <h2>
-        <span>$100K Walk-Forward: MIX Ridge (5d+20d, 10d Hold) vs. Buy &amp; Hold SB</span>
+        <span>$100K Walk-Forward: MIX Ridge (+IN/TH Seasonal, 20d Hold) vs. Buy &amp; Hold SB</span>
         <span class="mono" style="font-size:11.5px;color:{verdict_color};font-weight:700;">{verdict_text}: {_fmt_money(excess_pnl)}</span>
       </h2>
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px;">
@@ -793,7 +799,7 @@ def build_dashboard() -> None:
 
     // 4. Clean Head-to-Head Equity Curve: MIX Ridge vs Buy & Hold SB ONLY
     Plotly.newPlot('chart-eq', [
-      {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_mix)}, type: 'scatter', mode: 'lines', name: 'MIX Ridge (5d+20d, 10d Hold)', line: {{ color: '#38bdf8', width: 2.3 }} }},
+      {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_mix)}, type: 'scatter', mode: 'lines', name: 'MIX Ridge (+IN/TH Seasonal, 20d Hold)', line: {{ color: '#38bdf8', width: 2.3 }} }},
       {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_bh)}, type: 'scatter', mode: 'lines', name: 'Buy & Hold SB', line: {{ color: '#8b9bb0', width: 1.6, dash: 'dash' }} }},
     ], {{ ...baseLayout, height: 310, yaxis: {{ ...baseLayout.yaxis, title: 'Equity ($)', tickprefix: '$', tickformat: ',.0f' }} }}, cfg);
 

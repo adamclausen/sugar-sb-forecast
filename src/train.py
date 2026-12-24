@@ -48,10 +48,11 @@ LEAN_A_FEATURES = [
     "bz_ret_5d",
     "usdbrl_ret_5d",
     "sb_rb_ratio_zscore_60d",
+    "wx_in_stress",      # India seasonal: monsoon dry (Jun-Sep) + harvest wet (Nov-Apr)
+    "wx_th_grow_dry",    # Thailand growing season dryness (May-Oct)
 ]
 LEAN_WEATHER_FEATURES = [
-    "wx_brazil_cs_precip_30d_anom",
-    "wx_india_precip_30d_anom",
+    "wx_br_stress",
 ]
 LEAN_COT_FEATURES = [
     "cot_mm_net_pct_oi",
@@ -67,7 +68,7 @@ LEAN_FEATURE_SETS = {
 
 HORIZONS = (5, 20)
 RIDGE_ALPHA = 500.0
-DEFAULT_HOLD_DAYS = 10
+DEFAULT_HOLD_DAYS = 20
 DEFAULT_DEADZONE = 0.25
 
 
@@ -323,7 +324,7 @@ def run_training(min_train_days: int = 504, refit_every: int = 63) -> dict:
 
     meta = {
         "trained_at_utc": datetime.now(timezone.utc).isoformat(),
-        "architecture": "Multi-Horizon Regularized Ridge (5d + 20d Blend, 10d Hold)",
+        "architecture": "Multi-Horizon Regularized Ridge (5d + 20d Blend, +IN/TH Seasonal, 20d Hold)",
         "engine": "sklearn_ridge",
         "ridge_alpha": RIDGE_ALPHA,
         "horizons": list(HORIZONS),
