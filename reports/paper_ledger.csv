@@ -1,0 +1,1 @@
+signal_date,target_date,model,role,before_cutoff,position,signal_label,entry_close,exit_close,delta_cent,realized_ret_bps,pred_p10_bps,pred_p50_bps,pred_p90_bps,tail_prob,gross_pnl,friction_usd,net_pnl,equity_after,rationale,settled_at_utc

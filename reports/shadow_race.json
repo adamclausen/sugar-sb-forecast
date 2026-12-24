@@ -1,0 +1,85 @@
+{
+  "updated_at_utc": "2026-12-24T02:55:08.666290+00:00",
+  "champion": {
+    "model": "Model_A",
+    "role": "Live Champion",
+    "settled_days": 0,
+    "active_trades": 0,
+    "net_pnl": 0.0,
+    "return_pct": 0.0,
+    "win_rate_pct": 0.0,
+    "sharpe": 0.0,
+    "max_drawdown": 0.0,
+    "avg_mae_bps": null,
+    "equity": 100000.0
+  },
+  "challenger": {
+    "model": "ENS_ABC",
+    "role": "Shadow Challenger",
+    "settled_days": 0,
+    "active_trades": 0,
+    "net_pnl": 0.0,
+    "return_pct": 0.0,
+    "win_rate_pct": 0.0,
+    "sharpe": 0.0,
+    "max_drawdown": 0.0,
+    "avg_mae_bps": null,
+    "equity": 100000.0
+  },
+  "verdict": "HOLD_COLLECTING",
+  "verdict_detail": "Collecting unseen live days (0/20 settled). Champion remains Model_A.",
+  "walkforward_reference": {
+    "Model_A": {
+      "n_features": 46,
+      "mae_bps": 135.65,
+      "rmse_bps": 175.18,
+      "avg_pinball_bps": 43.13,
+      "p10_pinball_bps": 29.687,
+      "p50_pinball_bps": 67.825,
+      "p90_pinball_bps": 31.876,
+      "dir_acc_pct": 48.82,
+      "coverage_80_pct": 76.05,
+      "avg_width_bps": 389.93,
+      "trading": {
+        "name": "Model_A",
+        "n_days": 1950,
+        "n_trades": 1317,
+        "net_pnl": -16939.98,
+        "return_pct": -16.94,
+        "win_rate_pct": 47.99,
+        "sharpe": -0.466,
+        "max_drawdown": -26154.19,
+        "max_drawdown_pct": -25.83,
+        "var_95": -474.2,
+        "cvar_95": -715.71,
+        "worst_day": -2195.2
+      }
+    },
+    "ENS_ABC": {
+      "n_features": 68,
+      "mae_bps": 135.42,
+      "rmse_bps": 175.25,
+      "avg_pinball_bps": 43.152,
+      "p10_pinball_bps": 29.83,
+      "p50_pinball_bps": 67.712,
+      "p90_pinball_bps": 31.913,
+      "dir_acc_pct": 49.33,
+      "coverage_80_pct": 76.41,
+      "avg_width_bps": 388.69,
+      "trading": {
+        "name": "ENS_ABC",
+        "n_days": 1950,
+        "n_trades": 1283,
+        "net_pnl": -21552.18,
+        "return_pct": -21.55,
+        "win_rate_pct": 47.78,
+        "sharpe": -0.597,
+        "max_drawdown": -31460.78,
+        "max_drawdown_pct": -31.01,
+        "var_95": -477.9,
+        "cvar_95": -712.59,
+        "worst_day": -2195.2
+      }
+    }
+  }
+}
