@@ -171,8 +171,8 @@ def build_dashboard() -> None:
     sb_rb_series = [round(_safe_float(x), 4) for x in recent90["sb_rb_ratio"]]
     sb_brl_series = [round(_safe_float(x), 2) for x in recent90["sb_brl"]]
 
-    # Chart 4: $100K Walk-Forward — ALL 4 Models + Buy & Hold SB
-    eq_dates, eq_mix, eq_b, eq_c, eq_ens, eq_bh, eq_spread = [], [], [], [], [], [], []
+    # Chart 4: $100K Walk-Forward — CLEAN 3 LINES: Model_A (Live), ENS_ABC (Premium), Buy & Hold SB
+    eq_dates, eq_mix, eq_ens, eq_bh, eq_spread = [], [], [], [], []
     yearly_rows_html = ""
     win_years = 0
     total_years = 0
@@ -180,13 +180,9 @@ def build_dashboard() -> None:
         wf = wf.sort_values("date").reset_index(drop=True)
         eq_dates = [pd.Timestamp(d).strftime("%Y-%m-%d") for d in wf["date"]]
         mix_cum = INITIAL_EQUITY + wf["Model_A_pnl"].cumsum()
-        b_cum = INITIAL_EQUITY + wf["Model_B_pnl"].cumsum() if "Model_B_pnl" in wf.columns else mix_cum
-        c_cum = INITIAL_EQUITY + wf["Model_C_pnl"].cumsum() if "Model_C_pnl" in wf.columns else mix_cum
         ens_cum = INITIAL_EQUITY + wf["ENS_ABC_pnl"].cumsum() if "ENS_ABC_pnl" in wf.columns else mix_cum
         bh_cum = INITIAL_EQUITY + wf["baseline_bh_pnl"].cumsum()
         eq_mix = [round(float(x), 2) for x in mix_cum]
-        eq_b = [round(float(x), 2) for x in b_cum]
-        eq_c = [round(float(x), 2) for x in c_cum]
         eq_ens = [round(float(x), 2) for x in ens_cum]
         eq_bh = [round(float(x), 2) for x in bh_cum]
         eq_spread = [round(float(a - b), 2) for a, b in zip(mix_cum, bh_cum)]
@@ -248,9 +244,7 @@ def build_dashboard() -> None:
 
     h2h_rows = (
         _comp_row("Model_A (+IN/TH Seasonal, 20d Hold)", ablation.get("models", {}).get("Model_A", {}).get("trading", {}), "<span class='badge badge-blue'>LIVE</span>", highlight=True)
-        + _comp_row("Model_B (+Brazil CS Seasonal)", ablation.get("models", {}).get("Model_B", {}).get("trading", {}), "<span class='badge badge-muted'>SHADOW</span>", highlight=False)
-        + _comp_row("Model_C (+Lagged CFTC COT)", ablation.get("models", {}).get("Model_C", {}).get("trading", {}), "<span class='badge badge-muted'>SHADOW</span>", highlight=False)
-        + _comp_row("ENS_ABC (All 12 Features)", ablation.get("models", {}).get("ENS_ABC", {}).get("trading", {}), "<span class='badge badge-muted'>SHADOW</span>", highlight=False)
+        + _comp_row("ENS_ABC (BR+IN+TH + CFTC COT, 20d Hold)", ablation.get("models", {}).get("ENS_ABC", {}).get("trading", {}), "<span class='badge' style='background:rgba(167,139,250,0.22);color:var(--purple);'>PREMIUM</span>", highlight=False)
         + _comp_row("Buy & Hold SB", bh_tr, "<span class='badge badge-muted'>BENCHMARK</span>", highlight=False)
     )
 
@@ -775,7 +769,7 @@ def build_dashboard() -> None:
     </div>
 
     <div class="card">
-      <h2><span>Live Paper-Trading Ledger (All 4 Models Compared)</span><span class="muted mono" style="font-size:11px;">$37.40 round-turn friction · Max 1 contract</span></h2>
+      <h2><span>Live Paper-Trading Ledger (Model_A vs. Premium ENS_ABC)</span><span class="muted mono" style="font-size:11px;">$37.40 round-turn friction · Max 1 contract</span></h2>
       <div class="table-scroll">
         <table>
           <thead><tr><th>Target Date</th><th>Model</th><th>Signal</th><th class="num">Entry → Exit</th><th class="num">Pred (5d / 20d)</th><th class="num">Realized</th><th class="num">Net P&amp;L</th><th>Cutoff</th></tr></thead>
@@ -862,12 +856,10 @@ def build_dashboard() -> None:
       yaxis2: {{ overlaying: 'y', side: 'right', title: 'BRL', showgrid: false, tickfont: {{ color: '#f59e0b' }} }}
     }}, cfg);
 
-    // 4. Equity Curves: All 4 Models + Buy & Hold SB
+    // 4. Equity Curves: Clean 3 Lines (Model_A Live, ENS_ABC Premium, Buy & Hold SB)
     Plotly.newPlot('chart-eq', [
-      {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_mix)}, type: 'scatter', mode: 'lines', name: 'Model_A (Live, +IN/TH)', line: {{ color: '#38bdf8', width: 2.3 }} }},
-      {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_b)}, type: 'scatter', mode: 'lines', name: 'Model_B (+Brazil Wx)', line: {{ color: '#22c55e', width: 1.5 }} }},
-      {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_c)}, type: 'scatter', mode: 'lines', name: 'Model_C (+CFTC COT)', line: {{ color: '#f59e0b', width: 1.6 }} }},
-      {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_ens)}, type: 'scatter', mode: 'lines', name: 'ENS_ABC (All 12)', line: {{ color: '#a78bfa', width: 1.8 }} }},
+      {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_mix)}, type: 'scatter', mode: 'lines', name: 'Model_A (Live, +IN/TH)', line: {{ color: '#38bdf8', width: 2.2 }} }},
+      {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_ens)}, type: 'scatter', mode: 'lines', name: 'ENS_ABC (Premium: BR+IN+TH+COT)', line: {{ color: '#a78bfa', width: 2.2 }} }},
       {{ x: {json.dumps(eq_dates)}, y: {json.dumps(eq_bh)}, type: 'scatter', mode: 'lines', name: 'Buy & Hold SB', line: {{ color: '#8b9bb0', width: 1.6, dash: 'dash' }} }},
     ], {{ ...baseLayout, height: 320, yaxis: {{ ...baseLayout.yaxis, title: 'Equity ($)', tickprefix: '$', tickformat: ',.0f' }} }}, cfg);
 

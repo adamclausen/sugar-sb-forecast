@@ -102,11 +102,9 @@ def generate_daily_signals(deadzone: float = 0.25, reset_log: bool = False) -> p
     new_rows = []
     role_map = {
         "Model_A": "Live Champion",
-        "Model_B": "Shadow (+BR Wx)",
-        "Model_C": "Shadow (+COT)",
-        "ENS_ABC": "Shadow (Full)",
+        "ENS_ABC": "Premium (Shadow)",
     }
-    for mname in ["Model_A", "Model_B", "Model_C", "ENS_ABC"]:
+    for mname in ["Model_A", "ENS_ABC"]:
         b5 = joblib.load(MODELS_DIR / f"{mname}_5d.joblib")
         b20 = joblib.load(MODELS_DIR / f"{mname}_20d.joblib")
         p5 = float(b5["pipeline"].predict(latest[b5["features"]])[0])
