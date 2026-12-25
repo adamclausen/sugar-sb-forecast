@@ -1,0 +1,37 @@
+{
+  "updated_at_utc": "2026-12-25T13:46:58.684694+00:00",
+  "structure": "BACKWARDATION (Tight Front)",
+  "front_minus_second_cent": 0.52,
+  "contracts": [
+    {
+      "ticker": "SBH27.NYB",
+      "label": "Mar '27",
+      "close": 17.5,
+      "as_of": "2026-12-24"
+    },
+    {
+      "ticker": "SBK27.NYB",
+      "label": "May '27",
+      "close": 16.98,
+      "as_of": "2026-12-24"
+    },
+    {
+      "ticker": "SBN27.NYB",
+      "label": "Jul '27",
+      "close": 16.84,
+      "as_of": "2026-12-24"
+    },
+    {
+      "ticker": "SBV27.NYB",
+      "label": "Oct '27",
+      "close": 17.01,
+      "as_of": "2026-12-24"
+    },
+    {
+      "ticker": "SBH28.NYB",
+      "label": "Mar '28",
+      "close": 17.52,
+      "as_of": "2026-12-24"
+    }
+  ]
+}

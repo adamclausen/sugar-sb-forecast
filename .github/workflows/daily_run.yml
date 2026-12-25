@@ -32,6 +32,7 @@ jobs:
       - name: Refresh data (incremental merge/dedupe)
         run: |
           python src/ingest_market.py --incremental-days 21
+          python src/ingest_forward_curve.py || true
           python src/ingest_weather.py --incremental-days 21
           python src/ingest_cot.py
           python src/ingest_news.py
@@ -59,7 +60,7 @@ jobs:
         run: |
           git config user.name "sugar-desk-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/ reports/ docs/index.html
+          git add data/ reports/ docs/
           if ! git diff --cached --quiet; then
             git commit -m "chore(daily): update SB=F forecast, ledger & dashboard"
             git push

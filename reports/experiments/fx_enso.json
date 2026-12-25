@@ -1,0 +1,193 @@
+{
+  "id": "fx_enso",
+  "title": "USD/INR, USD/THB & NOAA El Nino (ONI)",
+  "date": "2026-12-23",
+  "status": "REJECTED",
+  "summary": "USD/INR & USD/THB hurt OOS across all hold windows; NOAA ONI cut DD (-.9K) but lowered P&L and Sharpe.",
+  "results": [
+    {
+      "variant": "Live_9 (+IN/TH Wx)",
+      "ic_5d": -0.015,
+      "ic_20d": 0.0073,
+      "h10": {
+        "net_pnl": 6607.89,
+        "sharpe": 0.188,
+        "max_dd": -13627.2,
+        "rt": 57.5
+      },
+      "h15": {
+        "net_pnl": 8109.4,
+        "sharpe": 0.232,
+        "max_dd": -12876.4,
+        "rt": 47.0
+      },
+      "h20": {
+        "net_pnl": 10283.1,
+        "sharpe": 0.307,
+        "max_dd": -12970.4,
+        "rt": 33.5
+      }
+    },
+    {
+      "variant": "+ USD/INR (5d)",
+      "ic_5d": -0.031,
+      "ic_20d": -0.0177,
+      "h10": {
+        "net_pnl": 1459.29,
+        "sharpe": 0.042,
+        "max_dd": -13627.2,
+        "rt": 62.5
+      },
+      "h15": {
+        "net_pnl": 1949.6,
+        "sharpe": 0.056,
+        "max_dd": -12876.4,
+        "rt": 44.0
+      },
+      "h20": {
+        "net_pnl": 3787.1,
+        "sharpe": 0.112,
+        "max_dd": -13224.2,
+        "rt": 33.5
+      }
+    },
+    {
+      "variant": "+ USD/THB (5d)",
+      "ic_5d": -0.0203,
+      "ic_20d": 0.0018,
+      "h10": {
+        "net_pnl": 810.09,
+        "sharpe": 0.023,
+        "max_dd": -15751.8,
+        "rt": 56.5
+      },
+      "h15": {
+        "net_pnl": 2808.2,
+        "sharpe": 0.079,
+        "max_dd": -12876.4,
+        "rt": 45.0
+      },
+      "h20": {
+        "net_pnl": 5761.9,
+        "sharpe": 0.17,
+        "max_dd": -15016.2,
+        "rt": 35.5
+      }
+    },
+    {
+      "variant": "+ USD/INR & THB (5d)",
+      "ic_5d": -0.0326,
+      "ic_20d": -0.0225,
+      "h10": {
+        "net_pnl": -3532.11,
+        "sharpe": -0.099,
+        "max_dd": -15751.8,
+        "rt": 61.5
+      },
+      "h15": {
+        "net_pnl": 609.2,
+        "sharpe": 0.017,
+        "max_dd": -12876.4,
+        "rt": 46.0
+      },
+      "h20": {
+        "net_pnl": -1103.7,
+        "sharpe": -0.032,
+        "max_dd": -16259.6,
+        "rt": 35.5
+      }
+    },
+    {
+      "variant": "+ USD/INR & THB (20d)",
+      "ic_5d": -0.0469,
+      "ic_20d": -0.0362,
+      "h10": {
+        "net_pnl": -5764.71,
+        "sharpe": -0.165,
+        "max_dd": -15449.0,
+        "rt": 62.5
+      },
+      "h15": {
+        "net_pnl": -2172.1,
+        "sharpe": -0.062,
+        "max_dd": -16838.4,
+        "rt": 45.5
+      },
+      "h20": {
+        "net_pnl": -4384.9,
+        "sharpe": -0.134,
+        "max_dd": -15034.8,
+        "rt": 29.5
+      }
+    },
+    {
+      "variant": "+ NOAA ONI (raw)",
+      "ic_5d": -0.0165,
+      "ic_20d": -0.0114,
+      "h10": {
+        "net_pnl": 4476.7,
+        "sharpe": 0.125,
+        "max_dd": -15815.6,
+        "rt": 49.5
+      },
+      "h15": {
+        "net_pnl": 8322.5,
+        "sharpe": 0.232,
+        "max_dd": -13220.0,
+        "rt": 42.5
+      },
+      "h20": {
+        "net_pnl": 7897.9,
+        "sharpe": 0.232,
+        "max_dd": -9909.0,
+        "rt": 27.5
+      }
+    },
+    {
+      "variant": "+ NOAA El Nino (>0)",
+      "ic_5d": -0.0085,
+      "ic_20d": 0.0074,
+      "h10": {
+        "net_pnl": 4734.49,
+        "sharpe": 0.13,
+        "max_dd": -15236.8,
+        "rt": 46.5
+      },
+      "h15": {
+        "net_pnl": 4197.5,
+        "sharpe": 0.122,
+        "max_dd": -11645.2,
+        "rt": 37.5
+      },
+      "h20": {
+        "net_pnl": -143.5,
+        "sharpe": -0.004,
+        "max_dd": -17804.8,
+        "rt": 24.5
+      }
+    },
+    {
+      "variant": "+ All (FX5d + ONI)",
+      "ic_5d": -0.0339,
+      "ic_20d": -0.0395,
+      "h10": {
+        "net_pnl": -895.9,
+        "sharpe": -0.025,
+        "max_dd": -17092.4,
+        "rt": 54.5
+      },
+      "h15": {
+        "net_pnl": 986.5,
+        "sharpe": 0.027,
+        "max_dd": -14124.2,
+        "rt": 42.5
+      },
+      "h20": {
+        "net_pnl": 1718.9,
+        "sharpe": 0.05,
+        "max_dd": -14030.6,
+        "rt": 32.5
+      }
+    }
+  ]
+}
