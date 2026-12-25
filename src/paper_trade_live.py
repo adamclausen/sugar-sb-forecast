@@ -84,19 +84,26 @@ def settle_paper_trades() -> pd.DataFrame:
     )
 
     settled_rows = []
+    prev_pos_by_model: dict[str, int] = {}
     for _, row in sigs.sort_values(["target_date", "model"]).iterrows():
         sig_d = row["signal_date"]
         tgt_d = row["target_date"]
         if tgt_d not in close_map:
             continue  # target session has not settled yet
 
+        mname = str(row["model"])
         entry = float(row["sb_ref_close"])
         exit_p = float(close_map[tgt_d])
         pos = int(row["position"])
+        prev_pos = prev_pos_by_model.get(mname, 0)
+        # Charge half-turn ($18.70) on open/close, $0 while holding, full ($37.40) on flip
+        turns = abs(pos - prev_pos) / 2.0
+        prev_pos_by_model[mname] = pos
+
         delta_c = exit_p - entry
         ret_bps = (exit_p / entry - 1.0) * 10_000.0 if entry > 0 else 0.0
         gross = pos * delta_c * DOLLAR_PER_CENT
-        friction = TOTAL_FRICTION_RT_USD if pos != 0 else 0.0
+        friction = turns * TOTAL_FRICTION_RT_USD
         net = gross - friction
 
         settled_rows.append({
