@@ -288,6 +288,19 @@ def build_features() -> pd.DataFrame:
     df["wx_th_harvest_wet"] = np.where(mo.isin([11, 12, 1, 2, 3, 4]), np.maximum(0.0, th_a.fillna(0.0)), 0.0)
     df["wx_th_stress"] = df["wx_th_grow_dry"] + df["wx_th_harvest_wet"]
 
+    # Growing-season ET0 heat stress (Brazil CS Dec-Mar) & root-zone soil deficit (Thailand May-Oct)
+    if "wx_brazil_cs_et0_7d" in df.columns:
+        br_et0_z = _safe_zscore(df["wx_brazil_cs_et0_7d"], 90).fillna(0.0)
+        df["wx_br_et0_stress"] = np.where(mo.isin([12, 1, 2, 3]), np.maximum(0.0, br_et0_z), 0.0)
+    else:
+        df["wx_br_et0_stress"] = 0.0
+
+    if "wx_thailand_soil_7d" in df.columns:
+        th_soil_z = _safe_zscore(df["wx_thailand_soil_7d"], 90).fillna(0.0)
+        df["wx_th_soil_def"] = np.where(mo.isin([5, 6, 7, 8, 9, 10]), np.maximum(0.0, -th_soil_z), 0.0)
+    else:
+        df["wx_th_soil_def"] = 0.0
+
     # --- CFTC COT (strictly lagged to Saturday after Friday 3:30 PM ET release) ---
     cot_raw = pd.read_parquet(COT_PARQUET) if COT_PARQUET.exists() else pd.DataFrame()
     cot_feat = _build_cot_features(cot_raw)

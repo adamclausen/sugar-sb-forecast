@@ -696,9 +696,9 @@ def build_dashboard() -> None:
         <p style="font-size:12px;"><code>sb_ret_5d</code> · <code>sb_ret_20d</code> · <code>rb_ret_5d</code> · <code>rb_ret_20d</code> · <code>bz_ret_5d</code> · <code>usdbrl_ret_5d</code> · <code>sb_rb_ratio_zscore_60d</code> · <code>wx_in_stress</code> · <code>wx_th_grow_dry</code></p>
       </div>
       <div class="card">
-        <h2><span>ENS_ABC — Premium Shadow (12 Features)</span><span class="badge badge-amber">SHADOW</span></h2>
-        <p class="muted" style="font-size:13px;">Plain-English intuition: Everything in <code>Model_A</code> plus Brazil Center-South seasonal stress and Friday-lagged CFTC Managed Money crowding/positioning. Highest backtest Sharpe (+0.39) &amp; lowest drawdown (-$11,843), racing live against <code>Model_A</code>.</p>
-        <p style="font-size:12px;">Adds: <code>wx_br_stress</code> · <code>cot_mm_net_pct_oi</code> · <code>cot_mm_pct_oi_pctile_52w</code></p>
+        <h2><span>ENS_ABC — Premium Shadow (13 Features)</span><span class="badge badge-amber">v2.5 · +BR ET0</span></h2>
+        <p class="muted" style="font-size:13px;">Plain-English intuition: Everything in <code>Model_A</code> plus Brazil Center-South seasonal stress, growing-season <strong>ET0 heat/evaporation stress</strong>, and Friday-lagged CFTC Managed Money positioning. Backtest <strong>+$15,839</strong>, Sharpe <strong>+0.44</strong>, Max DD <strong>-$10,711</strong>.</p>
+        <p style="font-size:12px;">Adds: <code>wx_br_stress</code> · <code>wx_br_et0_stress</code> · <code>cot_mm_net_pct_oi</code> · <code>cot_mm_pct_oi_pctile_52w</code></p>
       </div>
     </div>
 
@@ -740,7 +740,8 @@ def build_dashboard() -> None:
             <tr><td class="mono">2026-12-23</td><td><span class="badge badge-green">v2.1</span></td><td>Promoted month-specific IN/TH seasonal weather stress (`Model_A`, 20d hold)</td><td class="muted">+$10,283 net, Sharpe +0.31, DD -$12,970, 5/8 yrs &gt; B&amp;H</td></tr>
             <tr><td class="mono">2026-12-23</td><td><span class="badge badge-amber">v2.2</span></td><td>Ingested 10y CEPEA hydrous ethanol parity; tested FX/ENSO/parity</td><td class="muted">Kept live champion frozen; CEPEA added as monitor</td></tr>
             <tr><td class="mono">2026-12-25</td><td><span class="badge badge-blue">v2.3</span></td><td>Fixed live ledger fee math ($18.70 half-turn open/close, $0 hold)</td><td class="muted">Day 1 ENS_ABC corrected -$250.20 → -$231.50</td></tr>
-            <tr><td class="mono">2026-12-25</td><td><span class="badge badge-green">v2.4</span></td><td>3-page split (Cockpit / Research Lab / Models), Forward Curve, Soil/ET0 test</td><td class="muted">BR ET0 (+$12,016) &amp; TH Soil (+$11,877) queued behind 30–60d live freeze</td></tr>
+            <tr><td class="mono">2026-12-25</td><td><span class="badge badge-green">v2.4</span></td><td>3-page split (Cockpit / Research Lab / Models), Forward Curve, Soil/ET0 test</td><td class="muted">BR ET0 passed gate; live Model_A kept frozen</td></tr>
+            <tr><td class="mono">2026-12-25</td><td><span class="badge badge-amber">v2.5</span></td><td>Promoted <code>wx_br_et0_stress</code> into <code>ENS_ABC</code> (13 feats); <code>Model_A</code> untouched</td><td class="muted">ENS_ABC +$14,204 → <strong>+$15,839</strong>, Sh +0.39 → <strong>+0.44</strong>, DD -$10,711</td></tr>
           </tbody>
         </table>
       </div>
