@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-29T19:49:27.207061+00:00",
+  "generated_at_utc": "2026-12-27T16:24:45.995225+00:00",
   "architecture": "Multi-Horizon Regularized Ridge (5d + 20d Blend, +IN/TH Seasonal, 20d Hold)",
   "oos_window": "2019-03-27 -> 2026-12-23",
   "n_oos_days": 1951,
