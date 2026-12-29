@@ -47,8 +47,18 @@ def _fmt_bps(val: float) -> str:
     return f"{val * 10_000.0:+.0f} bps"
 
 
+def _ens_vol_cap_qty(blend_z: float, sb_close: float, rvol_20d: float, target_ann_vol: float = 0.10, equity: float = 100_000.0) -> int:
+    """Conviction + Vol-Cap sizing (1-4 contracts) for ENS_ABC Premium model."""
+    one_ct_ann_vol = float(sb_close) * DOLLAR_PER_CENT * max(float(rvol_20d), 0.005) * np.sqrt(252.0)
+    base_q = int(np.clip(np.floor((equity * target_ann_vol) / max(one_ct_ann_vol, 500.0)), 1, 4))
+    az = abs(float(blend_z))
+    mult = 0.5 if az <= 0.6 else (1.0 if az <= 1.1 else 1.25)
+    return int(np.clip(round(base_q * mult), 1, 4))
+
+
 def _build_rationale(model_name: str, row: pd.Series, pos: int, p5_bps: float, p20_bps: float, blend_z: float) -> str:
-    dir_lbl = "LONG 1 SB" if pos == 1 else ("SHORT 1 SB" if pos == -1 else "FLAT (Cash)")
+    qty = abs(int(pos))
+    dir_lbl = f"LONG {qty} SB" if pos > 0 else (f"SHORT {qty} SB" if pos < 0 else "FLAT (Cash)")
     parts = [
         f"SB 5d {_fmt_bps(row.get('sb_ret_5d', np.nan))}",
         f"SB 20d {_fmt_bps(row.get('sb_ret_20d', np.nan))}",
@@ -117,7 +127,20 @@ def generate_daily_signals(deadzone: float = 0.25, reset_log: bool = False) -> p
         z20 = float(np.clip((p20 - st["p20_mean"]) / (st["p20_std"] or 1.0), -3.0, 3.0))
         blend_z = 0.4 * z5 + 0.6 * z20
 
-        pos = 1 if blend_z > deadzone else (-1 if blend_z < -deadzone else 0)
+        rvol_20d = float(latest_row.get("sb_rvol_20d", 0.017) or 0.017)
+        if abs(blend_z) <= deadzone:
+            pos = 0
+            sig_lbl = "FLAT"
+        else:
+            sign = 1 if blend_z > 0 else -1
+            if mname == "ENS_ABC":
+                qty = _ens_vol_cap_qty(blend_z, sb_close, rvol_20d)
+                sig_lbl = f"{'LONG' if sign == 1 else 'SHORT'} {qty}"
+            else:
+                qty = 1
+                sig_lbl = "LONG" if sign == 1 else "SHORT"
+            pos = sign * qty
+
         p5_bps = p5 * 10_000.0
         p20_bps = p20 * 10_000.0
         p10_20d_bps = (p20 - 1.2816 * sd20) * 10_000.0
@@ -132,7 +155,7 @@ def generate_daily_signals(deadzone: float = 0.25, reset_log: bool = False) -> p
             "role": role_map.get(mname, "Shadow"),
             "sb_ref_close": round(sb_close, 4),
             "position": int(pos),
-            "signal_label": "LONG" if pos == 1 else ("SHORT" if pos == -1 else "FLAT"),
+            "signal_label": sig_lbl,
             "blend_z": round(blend_z, 3),
             "pred_p10_bps": round(p10_5d_bps, 2),
             "pred_p50_bps": round(p5_bps, 2),

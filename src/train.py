@@ -116,6 +116,25 @@ def _apply_rebalance_hold(signal: np.ndarray, hold_days: int, deadzone: float) -
     return pos
 
 
+def _apply_conv_vol_cap_hold(signal: np.ndarray, rvol_20d: np.ndarray, sb_close: np.ndarray, hold_days: int, deadzone: float, target_ann_vol: float = 0.10) -> np.ndarray:
+    """Conviction + Vol-Cap sizing (1-4 contracts) for ENS_ABC Premium model."""
+    pos = np.zeros(len(signal), dtype=int)
+    curr = 0
+    for i, s in enumerate(signal):
+        if i % hold_days == 0:
+            zi = float(s)
+            if abs(zi) <= deadzone:
+                curr = 0
+            else:
+                sign = 1 if zi > 0 else -1
+                one_ct_ann_vol = float(sb_close[i]) * DOLLAR_PER_CENT * max(float(rvol_20d[i]), 0.005) * np.sqrt(252.0)
+                base_q = int(np.clip(np.floor((INITIAL_EQUITY * target_ann_vol) / max(one_ct_ann_vol, 500.0)), 1, 4))
+                mult = 0.5 if abs(zi) <= 0.6 else (1.0 if abs(zi) <= 1.1 else 1.25)
+                curr = sign * int(np.clip(round(base_q * mult), 1, 4))
+        pos[i] = curr
+    return pos
+
+
 def _compute_metrics(daily_pnl: np.ndarray, pos: np.ndarray, name: str) -> dict:
     n = len(daily_pnl)
     if n == 0:
@@ -210,6 +229,7 @@ def run_training(min_train_days: int = 504, refit_every: int = 63) -> dict:
             rec = {
                 "date": r["date"],
                 "sb_close": float(r["sb_close"]),
+                "sb_rvol_20d": float(r["sb_rvol_20d"]) if pd.notna(r["sb_rvol_20d"]) else 0.017,
                 "delta_cent_fwd_1d": float(r["delta_cent_fwd_1d"]),
                 "r_fwd_5d": float(r["r_fwd_5d"]) if pd.notna(r["r_fwd_5d"]) else np.nan,
                 "r_fwd_20d": float(r["r_fwd_20d"]) if pd.notna(r["r_fwd_20d"]) else np.nan,
@@ -236,7 +256,16 @@ def run_training(min_train_days: int = 504, refit_every: int = 63) -> dict:
         z20 = ((p20 - p20.expanding(20).mean().shift(1).fillna(0.0)) / p20.expanding(20).std().shift(1).replace(0, np.nan).fillna(1.0)).clip(-3, 3)
         blend = (0.4 * z5 + 0.6 * z20).to_numpy(dtype=float)
 
-        pos = _apply_rebalance_hold(blend, hold_days=DEFAULT_HOLD_DAYS, deadzone=DEFAULT_DEADZONE)
+        if mname == "ENS_ABC":
+            pos = _apply_conv_vol_cap_hold(
+                blend,
+                wf["sb_rvol_20d"].to_numpy(dtype=float),
+                wf["sb_close"].to_numpy(dtype=float),
+                hold_days=DEFAULT_HOLD_DAYS,
+                deadzone=DEFAULT_DEADZONE,
+            )
+        else:
+            pos = _apply_rebalance_hold(blend, hold_days=DEFAULT_HOLD_DAYS, deadzone=DEFAULT_DEADZONE)
         pnl = _simulate_pnl(pos, d_cent)
         wf[f"{mname}_blend_z"] = blend
         wf[f"{mname}_pos"] = pos
