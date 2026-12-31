@@ -7,12 +7,12 @@
   "source": "rule_based_fallback",
   "model_used": null,
   "top_headlines": [
+    "Daily Market Price Updates and Commentary 31st December 2026 - Czapp",
+    "Sugar Cane Prices Rise on ICE in Brazil, 30 Dec 2026: EUR 0.54/kg FOB - CMB News",
     "Daily Market Price Updates and Commentary 29th December 2026 - Czapp",
     "Sugar Cane Prices Fall on ICE, 29 Dec 2026 - CMB News",
-    "Sugar Prices Steady in Europe, 25 Dec 2026: EUR 0.56/kg FCA - CMB News",
-    "Sugar Prices Steady in Europe, 24 Dec 2026: EUR 0.56/kg FCA - CMB News",
-    "Brazil cuts sugarcane crush forecast due to impact of El Ni\u00f1o - Valor International"
+    "Sugar Prices Steady in Europe, 25 Dec 2026: EUR 0.56/kg FCA - CMB News"
   ],
-  "as_of_date": "2026-12-30",
-  "generated_at_utc": "2026-12-30T23:09:55.182965+00:00"
+  "as_of_date": "2026-12-31",
+  "generated_at_utc": "2026-12-31T21:59:00.399778+00:00"
 }
