@@ -1,0 +1,53 @@
+{
+  "id": "model_diagnostics_ic_regime",
+  "title": "IC & Bull/Bear Regime Stress Diagnostics",
+  "date": "2026-12-31",
+  "status": "LOGGED",
+  "summary": "Splits walk-forward P&L, Sharpe, IC20, and Long/Short exposure across Bull (60d>=0) vs Bear (60d<0) sugar regimes. Also tracks rebalance-phase sensitivity for ENS_ABC (+$19.7K to +$34.5K across 504/550 start and 20d/63d refit).",
+  "results": [
+    {
+      "variant": "Model_A \u00b7 Bull (60d>=0)",
+      "net_pnl": 4624.21,
+      "net_excl_best_month": null,
+      "sharpe": 0.265,
+      "calmar": null,
+      "ic_20d": -0.0099,
+      "long_pct": 41.3,
+      "short_pct": 21.0,
+      "promotion_gate": "DIAGNOSTIC"
+    },
+    {
+      "variant": "Model_A \u00b7 Bear (60d<0)",
+      "net_pnl": 6330.9,
+      "net_excl_best_month": null,
+      "sharpe": 0.394,
+      "calmar": null,
+      "ic_20d": 0.0162,
+      "long_pct": 58.0,
+      "short_pct": 10.4,
+      "promotion_gate": "DIAGNOSTIC"
+    },
+    {
+      "variant": "ENS_ABC \u00b7 Bull (60d>=0)",
+      "net_pnl": 9186.3,
+      "net_excl_best_month": null,
+      "sharpe": 0.326,
+      "calmar": null,
+      "ic_20d": -0.0254,
+      "long_pct": 46.4,
+      "short_pct": 26.2,
+      "promotion_gate": "DIAGNOSTIC"
+    },
+    {
+      "variant": "ENS_ABC \u00b7 Bear (60d<0)",
+      "net_pnl": 25280.3,
+      "net_excl_best_month": null,
+      "sharpe": 0.944,
+      "calmar": null,
+      "ic_20d": 0.0009,
+      "long_pct": 65.3,
+      "short_pct": 7.6,
+      "promotion_gate": "DIAGNOSTIC"
+    }
+  ]
+}

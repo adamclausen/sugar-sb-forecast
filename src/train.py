@@ -116,8 +116,8 @@ def _apply_rebalance_hold(signal: np.ndarray, hold_days: int, deadzone: float) -
     return pos
 
 
-def _apply_conv_vol_cap_hold(signal: np.ndarray, rvol_20d: np.ndarray, sb_close: np.ndarray, hold_days: int, deadzone: float, target_ann_vol: float = 0.10) -> np.ndarray:
-    """Conviction + Vol-Cap sizing (1-4 contracts) for ENS_ABC Premium model."""
+def _apply_conv_vol_cap_hold(signal: np.ndarray, rvol_20d: np.ndarray, sb_close: np.ndarray, hold_days: int, deadzone: float, target_ann_vol: float = 0.10, vol_trim_ann: float = 0.40) -> np.ndarray:
+    """Conviction + Vol-Cap sizing (1-4 contracts) with >40% ann-vol spike trim to 1 ct for ENS_ABC."""
     pos = np.zeros(len(signal), dtype=int)
     curr = 0
     for i, s in enumerate(signal):
@@ -131,6 +131,9 @@ def _apply_conv_vol_cap_hold(signal: np.ndarray, rvol_20d: np.ndarray, sb_close:
                 base_q = int(np.clip(np.floor((INITIAL_EQUITY * target_ann_vol) / max(one_ct_ann_vol, 500.0)), 1, 4))
                 mult = 0.5 if abs(zi) <= 0.6 else (1.0 if abs(zi) <= 1.1 else 1.25)
                 curr = sign * int(np.clip(round(base_q * mult), 1, 4))
+        # Causal vol-spike safety cap: trim multi-contract positions down to 1 ct when realized vol > 40% ann
+        if curr != 0 and float(rvol_20d[i]) * np.sqrt(252.0) > vol_trim_ann and abs(curr) > 1:
+            curr = int(np.sign(curr))
         pos[i] = curr
     return pos
 

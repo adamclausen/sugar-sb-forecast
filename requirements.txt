@@ -7,3 +7,4 @@ scikit-learn>=1.5.0
 lightgbm>=4.5.0
 plotly>=5.24.0
 joblib>=1.4.0
+agrobr>=2.0.0

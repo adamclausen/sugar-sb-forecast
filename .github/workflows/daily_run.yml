@@ -35,6 +35,7 @@ jobs:
           python src/ingest_forward_curve.py || true
           python src/ingest_weather.py --incremental-days 21
           python src/ingest_cot.py
+          python src/ingest_cepea.py || true
           python src/ingest_news.py
 
       - name: Build leak-free features

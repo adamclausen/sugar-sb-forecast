@@ -1,0 +1,2 @@
+as_of,front_ticker,front_close,second_ticker,second_close,third_ticker,third_close,fourth_ticker,fourth_close,front_minus_second_cent,front_minus_third_cent,structure,captured_at_utc
+2026-12-30,SBH27.NYB,16.95,SBK27.NYB,16.47,SBN27.NYB,16.32,SBV27.NYB,16.53,0.48,0.63,BACKWARDATION (Tight Front),2026-12-30T23:09:06.780113+00:00

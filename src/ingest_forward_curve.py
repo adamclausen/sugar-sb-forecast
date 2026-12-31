@@ -14,6 +14,7 @@ from config import DATA_DIR
 
 CURVE_DIR = DATA_DIR / "raw" / "market"
 CURVE_JSON = CURVE_DIR / "sb_forward_curve.json"
+CURVE_HISTORY_CSV = CURVE_DIR / "sb_forward_curve_history.csv"
 
 # Active ICE Sugar No. 11 contract cycle (Mar=H, May=K, Jul=N, Oct=V)
 def _candidate_contracts(now_year: int) -> list[tuple[str, str]]:
@@ -70,8 +71,46 @@ def fetch_forward_curve() -> dict:
     }
     with open(CURVE_JSON, "w") as fh:
         json.dump(payload, fh, indent=2)
+    _append_history_snapshot(payload)
     print(f"[curve] {len(points)} contracts | {structure} | front-2nd={spread} ¢/lb -> {CURVE_JSON}")
     return payload
+
+
+def _append_history_snapshot(payload: dict) -> None:
+    """Append & deduplicate daily forward-curve snapshot so we accumulate backtestable history."""
+    contracts = payload.get("contracts") or []
+    if not contracts:
+        return
+    as_of = str(contracts[0].get("as_of") or datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+    c1 = contracts[0]["close"] if len(contracts) >= 1 else None
+    c2 = contracts[1]["close"] if len(contracts) >= 2 else None
+    c3 = contracts[2]["close"] if len(contracts) >= 3 else None
+    c4 = contracts[3]["close"] if len(contracts) >= 4 else None
+    row = {
+        "as_of": as_of,
+        "front_ticker": contracts[0]["ticker"],
+        "front_close": c1,
+        "second_ticker": contracts[1]["ticker"] if len(contracts) >= 2 else "",
+        "second_close": c2,
+        "third_ticker": contracts[2]["ticker"] if len(contracts) >= 3 else "",
+        "third_close": c3,
+        "fourth_ticker": contracts[3]["ticker"] if len(contracts) >= 4 else "",
+        "fourth_close": c4,
+        "front_minus_second_cent": payload.get("front_minus_second_cent"),
+        "front_minus_third_cent": round(c1 - c3, 2) if (c1 is not None and c3 is not None) else None,
+        "structure": payload.get("structure", "UNKNOWN"),
+        "captured_at_utc": payload.get("updated_at_utc"),
+    }
+    new_df = pd.DataFrame([row])
+    if CURVE_HISTORY_CSV.exists():
+        old_df = pd.read_csv(CURVE_HISTORY_CSV)
+        combined = pd.concat([old_df, new_df], ignore_index=True)
+        combined = combined.drop_duplicates(subset=["as_of", "front_ticker"], keep="last")
+        combined = combined.sort_values("as_of").reset_index(drop=True)
+    else:
+        combined = new_df
+    combined.to_csv(CURVE_HISTORY_CSV, index=False)
+    print(f"[curve] snapshot saved -> {CURVE_HISTORY_CSV} ({len(combined)} total rows)")
 
 
 if __name__ == "__main__":

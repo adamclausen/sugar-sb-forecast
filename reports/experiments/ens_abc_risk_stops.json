@@ -1,0 +1,97 @@
+{
+  "id": "ens_abc_risk_stops",
+  "title": "ENS_ABC Dynamic Stop-Loss & Vol-Spike Trim",
+  "date": "2026-12-31",
+  "status": "PASS",
+  "summary": "Tests strictly causal trade-level stop-losses (-4% to -10%) and annualized volatility-spike trims (>35%/40% ann vol -> 1 ct) on ENS_ABC v2.6.",
+  "results": [
+    {
+      "variant": "No Stop (ENS_ABC v2.6 BASELINE)",
+      "net_pnl": 34466.61,
+      "net_excl_best_month": 23326.4,
+      "sharpe": 0.627,
+      "calmar": 0.471,
+      "max_dd": -12473.5,
+      "worst_day": -2195.2,
+      "round_turns": 49.0,
+      "promotion_gate": "BASELINE"
+    },
+    {
+      "variant": "Trade Stop -4% (next-d exit)",
+      "net_pnl": 30942.2,
+      "net_excl_best_month": 19802.0,
+      "sharpe": 0.572,
+      "calmar": 0.387,
+      "max_dd": -13377.9,
+      "worst_day": -2195.2,
+      "round_turns": 107.0,
+      "promotion_gate": "REJECT"
+    },
+    {
+      "variant": "Trade Stop -6% (next-d exit)",
+      "net_pnl": 30749.4,
+      "net_excl_best_month": 19609.2,
+      "sharpe": 0.568,
+      "calmar": 0.35,
+      "max_dd": -12813.6,
+      "worst_day": -2213.9,
+      "round_turns": 87.0,
+      "promotion_gate": "REJECT"
+    },
+    {
+      "variant": "Trade Stop -8% (next-d exit)",
+      "net_pnl": 30134.19,
+      "net_excl_best_month": 18993.99,
+      "sharpe": 0.553,
+      "calmar": 0.372,
+      "max_dd": -13567.9,
+      "worst_day": -2213.9,
+      "round_turns": 75.0,
+      "promotion_gate": "REJECT"
+    },
+    {
+      "variant": "Trade Stop -10% (next-d exit)",
+      "net_pnl": 32710.61,
+      "net_excl_best_month": 21570.4,
+      "sharpe": 0.597,
+      "calmar": 0.435,
+      "max_dd": -12656.89,
+      "worst_day": -2195.2,
+      "round_turns": 69.0,
+      "promotion_gate": "REJECT"
+    },
+    {
+      "variant": "Vol-Spike Trim >35% ann -> 1 ct",
+      "net_pnl": 33626.4,
+      "net_excl_best_month": 23882.5,
+      "sharpe": 0.619,
+      "calmar": 0.457,
+      "max_dd": -12473.5,
+      "worst_day": -2195.2,
+      "round_turns": 52.0,
+      "promotion_gate": "REJECT"
+    },
+    {
+      "variant": "Vol-Spike Trim >40% ann -> 1 ct",
+      "net_pnl": 34601.01,
+      "net_excl_best_month": 23460.8,
+      "sharpe": 0.633,
+      "calmar": 0.473,
+      "max_dd": -12473.5,
+      "worst_day": -2195.2,
+      "round_turns": 49.0,
+      "promotion_gate": "PASS"
+    },
+    {
+      "variant": "Stop -8% + Vol Trim >35% -> 1 ct",
+      "net_pnl": 29331.39,
+      "net_excl_best_month": 19587.49,
+      "sharpe": 0.545,
+      "calmar": 0.36,
+      "max_dd": -13567.9,
+      "worst_day": -2213.9,
+      "round_turns": 77.0,
+      "promotion_gate": "REJECT"
+    }
+  ]
+}

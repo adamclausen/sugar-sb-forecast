@@ -47,9 +47,12 @@ def _fmt_bps(val: float) -> str:
     return f"{val * 10_000.0:+.0f} bps"
 
 
-def _ens_vol_cap_qty(blend_z: float, sb_close: float, rvol_20d: float, target_ann_vol: float = 0.10, equity: float = 100_000.0) -> int:
-    """Conviction + Vol-Cap sizing (1-4 contracts) for ENS_ABC Premium model."""
-    one_ct_ann_vol = float(sb_close) * DOLLAR_PER_CENT * max(float(rvol_20d), 0.005) * np.sqrt(252.0)
+def _ens_vol_cap_qty(blend_z: float, sb_close: float, rvol_20d: float, target_ann_vol: float = 0.10, equity: float = 100_000.0, vol_trim_ann: float = 0.40) -> int:
+    """Conviction + Vol-Cap sizing (1-4 contracts) with >40% ann-vol spike trim to 1 ct for ENS_ABC."""
+    rvol = max(float(rvol_20d), 0.005)
+    if rvol * np.sqrt(252.0) > vol_trim_ann:
+        return 1
+    one_ct_ann_vol = float(sb_close) * DOLLAR_PER_CENT * rvol * np.sqrt(252.0)
     base_q = int(np.clip(np.floor((equity * target_ann_vol) / max(one_ct_ann_vol, 500.0)), 1, 4))
     az = abs(float(blend_z))
     mult = 0.5 if az <= 0.6 else (1.0 if az <= 1.1 else 1.25)

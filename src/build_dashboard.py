@@ -635,8 +635,8 @@ def build_dashboard() -> None:
             <tr><td>USD/INR &amp; USD/THB FX</td><td><span class="badge badge-red">REJECTED</span></td><td class="muted">Hurt across all hold windows (10d/15d/20d); redundant with USD/BRL.</td></tr>
             <tr><td>NOAA ONI (El Niño / La Niña)</td><td><span class="badge badge-red">REJECTED</span></td><td class="muted">Cut Max DD (-$9.9K) but reduced Net P&amp;L (+$7,898) &amp; Sharpe (+0.23).</td></tr>
             <tr><td>CEPEA Ethanol Replacing RBOB</td><td><span class="badge badge-amber">MONITOR</span></td><td class="muted">Huge 20d IC (-0.0730) &amp; lifted model IC to +0.0134; kept as live parity floor.</td></tr>
-            <tr><td><strong>+ BR ET0 Heat Stress</strong></td><td><span class="badge badge-green">GATE CANDIDATE</span></td><td class="muted">Beat frozen Champion: <strong>+$12,016</strong> (Excl. Best Mo +$8,663), Sh +0.35, Cal +0.13. Held until 30–60 OOS days.</td></tr>
-            <tr><td><strong>+ TH Soil Moisture Deficit</strong></td><td><span class="badge badge-green">GATE CANDIDATE</span></td><td class="muted">Beat frozen Champion: <strong>+$11,877</strong> (Excl. Best Mo +$8,525), Sh +0.35, Cal +0.12. Held until 30–60 OOS days.</td></tr>
+            <tr><td><strong>+ BR ET0 Heat Stress</strong></td><td><span class="badge badge-green">PROMOTED (ENS_ABC)</span></td><td class="muted">Promoted into ENS_ABC v2.5 (+$14.2K → +$15.8K at 1 ct, Sh +0.39 → +0.44). Model_A remains frozen.</td></tr>
+            <tr><td><strong>+ TH Soil Moisture Deficit</strong></td><td><span class="badge badge-red">REJECTED (ENS_ABC)</span></td><td class="muted">Verified 2,519/2,519 non-null (156 active May–Oct drought days), but added $0.00 P&amp;L and hurt IC5/IC20 (-0.0029 → -0.0058) inside ENS_ABC v2.6.</td></tr>
           </tbody>
         </table>
       </div>
